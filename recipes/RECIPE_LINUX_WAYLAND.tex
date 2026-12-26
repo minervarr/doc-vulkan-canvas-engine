@@ -1,0 +1,2688 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{Recipe: Vulkan canvas on Linux (Wayland)}\author{doc\_VkCanvasLbLaw}\date{2026-12-26}
+\begin{document}\maketitle
+
+\section{What this recipe is and why it is not a repository}
+\code{src\_VkCanvasLbLaw} is the essential Vulkan canvas engine: it contains no window, input or surface code of any operating system. Everything an operating system must provide is the glue described here, written once as a recipe (what to implement, the exact calls, their order, working code), with a runnable copy in \code{test\_VkCanvasLbLaw/glue/linux} and a working copy in the platform repository of each application. The old repository \code{src\_linux\_VkCanvasLbLaw} is a delete candidate (see \code{doc\_Minervarr/ROADMAP.tex}); its code is preserved here and in \code{test\_}.
+
+\section{The contract the glue must satisfy}
+All of it is in \code{gpu/platform.hh} of the essential repository, which is Vulkan-free; the handles cross the seam as opaque values (\code{VceInstance} is a \code{VkInstance}, \code{VceSurface} a \code{VkSurfaceKHR}; \code{renderer\_vk.hh} offers \code{toVk}, \code{fromVk}, \code{toVkSurface}).
+\begin{itemize}[nosep]
+\item \code{AssetReader::read(path, out)}: read a bundled asset by relative path (for example \code{shaders/tiling.spv}).
+\item \code{SurfaceProvider}: \code{instance\_extensions()} (queried BEFORE \code{vkCreateInstance}), \code{create(instance)} (may be called again after the window is recreated), \code{extent()} (current drawable size in pixels).
+\item \code{FrameWaker::wake()}: wake the render loop from another thread.
+\item The input events: the glue translates native events into the engine's \code{InputSink} (\code{input/input.hh}, key codes in \code{input/keys.hh}).
+\item On top of that, applications that use \code{app\_shell} also implement its \code{Host} (\code{app\_shell/host.hh}); the working copy is the \code{app\_shell\_wayland} target of the glue (the file \code{wayland\_host.cc}).
+\end{itemize}
+
+\section{How an application embeds it (CMake)}
+\begin{lstlisting}
+add_subdirectory(<src_VkCanvasLbLaw> ${CMAKE_BINARY_DIR}/vk_canvas)            # vk_canvas_engine, vk_canvas_text, vk_canvas_ui
+add_subdirectory(<src_VkCanvasLbLaw>/app_shell ${CMAKE_BINARY_DIR}/app_shell)  # app_shell (portable)
+add_subdirectory(<platform repo>/glue/linux ${CMAKE_BINARY_DIR}/vk_glue)      # the glue of this recipe
+target_link_libraries(myapp PRIVATE app_shell app_shell_wayland vk_canvas_wayland vk_canvas_engine vk_canvas_text vk_canvas_ui)
+\end{lstlisting}
+The essential repository's root \code{CMakeLists.txt} changed: the \code{core/} folder no longer exists (its modules \code{base color draw geom gpu input layout paint text} sit at the root), and it defines targets only; shaders are compiled by the consumer with \code{cmake/VceShaders.cmake}.
+
+\section{Linux (Wayland) recipe}
+Native Wayland, no X11, Qt, GTK, GLFW or libdecor. Only the protocol-level libraries: \code{wayland-client} (wire marshalling, the \code{user32.dll} of Wayland), \code{wayland-cursor} and \code{xkbcommon} (keymaps, the \code{TranslateMessage} of Win32). Build requirements: the development packages of those three, \code{wayland-scanner} and \code{wayland-protocols} (Arch: \code{wayland wayland-protocols libxkbcommon}).
+
+\subsection*{What to implement, file by file}
+\begin{enumerate}[nosep]
+\item \code{wayland\_platform.hh/cc}: the \code{platform.hh} seams. \code{FileAssetReader} reads \code{<exe dir>/assets/} (the directory is resolved from \code{/proc/self/exe}); \code{WaylandSurfaceProvider} reports \code{VK\_KHR\_surface} and \code{VK\_KHR\_wayland\_surface} and creates the surface with \code{vkCreateWaylandSurfaceKHR}; its extent is the window's configured size times the buffer scale; \code{EventFdFrameWaker} writes an \code{eventfd} from any thread, polled by the pump.
+\item \code{wayland\_display.hh/cc}: one connection. \code{wl\_display\_connect}, registry globals (\code{wl\_compositor}, \code{xdg\_wm\_base} with ping/pong, \code{wl\_seat}, \code{wl\_shm}, outputs), the output list, and \code{dispatch(timeout\_ms)}, the \code{MsgWaitForMultipleObjects} equivalent: \code{poll} on the display fd, the waker eventfd and the key-repeat \code{timerfd}. Seat events become \code{InputSink} calls, routed by focused surface through \code{set\_sink()}; key repeat is client side (re-emitted from a timerfd armed from the compositor's \code{repeat\_info}).
+\item \code{wayland\_window.hh/cc}: one \code{xdg\_toplevel}. A Wayland window has no size until the first configure, so the constructor commits and round-trips until configured; only then may a \code{Renderer} be built. \code{set\_fullscreen}, \code{closed()}, \code{take\_resized()} (feeds \code{Renderer::notifyResized()}), integer buffer scale from the outputs the surface enters.
+\item \code{CMakeLists.txt}: \code{wayland-scanner} generates the C stubs of \code{xdg-shell}, \code{idle-inhibit-unstable-v1} and \code{keyboard-shortcuts-inhibit-unstable-v1} from the system XML at build time (nothing generated is committed); target \code{vk\_canvas\_wayland} links \code{vk\_canvas\_engine}.
+\item \code{wayland\_host.cc} (target \code{app\_shell\_wayland}): the \code{Host} of \code{app\_shell} (window options, pump, timers, cross-thread events, clipboard, cursor shapes, fullscreen, \code{openUrl} through a forked \code{xdg-open}). Needed only by applications built on \code{app\_shell}.
+\end{enumerate}
+
+\subsection*{The order of the calls (the loop every Wayland application has)}
+\begin{lstlisting}[language=C++]
+WaylandDisplay display;                       // check display.valid()
+WaylandWindow  window(display, "title", "app.id", w, h);   // returns configured
+WaylandSurfaceProvider provider(display, window);
+FileAssetReader assets;
+Renderer renderer(provider, assets, 3);       // desktop: 3 images in flight
+display.set_sink(window.surface(), &frameInput);
+bool dirty = true;                            // the first frame is owed
+while (!window.closed()) {
+    frameInput.beginFrame();
+    // Draw on demand: with nothing to draw, block (timeout -1). A wake-up is
+    // input, a configure, or display.waker().wake() from another thread.
+    if (!display.dispatch(dirty ? 0 : -1)) break;   // connection died
+    if (window.take_resized()) { renderer.notifyResized(); dirty = true; }
+    dirty = dirty || your_input_arrived();
+    if (!dirty) continue;
+    dirty = false;
+    // layout + canvas + renderer.draw(...)
+    // dirty = true here ONLY while something animates, or if
+    // renderer.takeTextAtlasBaked() returned true (one extra frame).
+}
+\end{lstlisting}
+For applications built on \code{app\_shell} the loop is the \code{FrameScheduler} one shown in \code{idle\_sample.cc} (below), which is also the runnable example: \code{idle\_sample --seconds 5} must print \code{frames=...} with an idle rate of zero.
+
+\subsection*{Verification}
+\code{cmake -S test\_VkCanvasLbLaw -B build \&\& cmake --build build} builds the glue (\code{vk\_canvas\_wayland}, \code{app\_shell\_wayland}, \code{idle\_sample}); \code{idle\_sample} needs a Wayland compositor to run.
+
+\section{Complete working source}
+The files below are copied verbatim from \code{test\_VkCanvasLbLaw/glue/} (the runnable working copy; if they ever differ, the files in \code{test\_} win and this text must be refreshed). Copy them into the platform repository of the application and adapt the names.
+\subsection*{wayland\_platform.hh}
+\begin{lstlisting}[language=C++]
+#pragma once
+// Wayland implementations of the platform seams (platform.hh): assets from an
+// exe-relative directory, Vulkan surface from a wl_surface, wake via eventfd.
+//
+// Raw protocol only: libwayland-client + libxkbcommon — the Wayland
+// equivalents of user32.dll, not toolkits. The connection/window/input
+// machinery lives in wayland_display.hh / wayland_window.hh; this header is
+// just the platform.hh seam impls, mirroring win32_platform.hh.
+
+#include "renderer_vk.hh"   // platform.hh seam + Vulkan handle conversion
+
+#include <string>
+
+class WaylandDisplay;
+class WaylandWindow;
+
+// Reads assets from <exe dir>/assets/, e.g. "shaders/tiling.spv".
+class FileAssetReader : public AssetReader {
+public:
+    FileAssetReader();  // roots itself at /proc/self/exe's directory
+    bool read(const char* path, std::vector<uint8_t>& out) override;
+
+private:
+    std::string root_;
+};
+
+// eventfd written from any thread, polled by WaylandDisplay::dispatch() —
+// exactly the FrameWaker shape ALooper_wake/PostMessage fill elsewhere.
+class EventFdFrameWaker : public FrameWaker {
+public:
+    EventFdFrameWaker();
+    ~EventFdFrameWaker() override;
+    void wake() override;
+
+    int  fd() const { return fd_; }
+    void drain();   // reset after a poll wake-up (dispatch() calls this)
+
+private:
+    int fd_ = -1;
+};
+
+class WaylandSurfaceProvider : public SurfaceProvider {
+public:
+    WaylandSurfaceProvider(WaylandDisplay& display, WaylandWindow& window)
+        : display_(display), window_(window) {}
+    std::vector<const char*> instance_extensions() const override;
+    VceSurface    create(VceInstance instance) override;
+    SurfaceExtent extent() const override;   // buffer px (logical size × scale)
+
+private:
+    WaylandDisplay& display_;
+    WaylandWindow&  window_;
+};
+\end{lstlisting}
+\subsection*{wayland\_platform.cc}
+\begin{lstlisting}[language=C++]
+#include "wayland_platform.hh"
+
+#include "wayland_display.hh"
+#include "wayland_window.hh"
+
+#define VK_USE_PLATFORM_WAYLAND_KHR
+#include <vulkan/vulkan.h>
+#include <vulkan/vulkan_wayland.h>
+
+#include <sys/eventfd.h>
+#include <unistd.h>
+
+#include <cstdio>
+
+// ── FileAssetReader ─────────────────────────────────────────────────────────
+
+FileAssetReader::FileAssetReader()
+{
+    char exe[4096]{};
+    ssize_t n = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+    root_ = (n > 0) ? std::string(exe, (size_t)n) : std::string();
+    size_t slash = root_.find_last_of('/');
+    root_ = (slash == std::string::npos) ? "" : root_.substr(0, slash + 1);
+    root_ += "assets/";
+}
+
+bool FileAssetReader::read(const char* path, std::vector<uint8_t>& out)
+{
+    std::string full = root_ + path;
+    FILE* f = std::fopen(full.c_str(), "rb");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    long size = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    out.resize(static_cast<size_t>(size));
+    size_t got = std::fread(out.data(), 1, out.size(), f);
+    std::fclose(f);
+    return got == out.size();
+}
+
+// ── EventFdFrameWaker ───────────────────────────────────────────────────────
+
+EventFdFrameWaker::EventFdFrameWaker()
+{
+    fd_ = eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+}
+
+EventFdFrameWaker::~EventFdFrameWaker()
+{
+    if (fd_ >= 0) close(fd_);
+}
+
+void EventFdFrameWaker::wake()
+{
+    if (fd_ < 0) return;
+    uint64_t one = 1;
+    ssize_t ignored = write(fd_, &one, sizeof one);
+    (void)ignored;
+}
+
+void EventFdFrameWaker::drain()
+{
+    if (fd_ < 0) return;
+    uint64_t count = 0;
+    ssize_t ignored = read(fd_, &count, sizeof count);
+    (void)ignored;
+}
+
+// ── WaylandSurfaceProvider ──────────────────────────────────────────────────
+
+std::vector<const char*> WaylandSurfaceProvider::instance_extensions() const
+{
+    return { "VK_KHR_surface", "VK_KHR_wayland_surface" };
+}
+
+VceSurface WaylandSurfaceProvider::create(VceInstance instanceHandle)
+{
+    const VkInstance instance = vce::vk::toVk(instanceHandle);
+    VkWaylandSurfaceCreateInfoKHR ci{};
+    ci.sType   = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
+    ci.display = display_.display();
+    ci.surface = window_.surface();
+
+    auto fn = reinterpret_cast<PFN_vkCreateWaylandSurfaceKHR>(
+        vkGetInstanceProcAddr(instance, "vkCreateWaylandSurfaceKHR"));
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    if (!fn || fn(instance, &ci, nullptr, &surface) != VK_SUCCESS)
+        return 0;
+    return vce::vk::fromVk(surface);
+}
+
+SurfaceExtent WaylandSurfaceProvider::extent() const
+{
+    return window_.extent();
+}
+\end{lstlisting}
+\subsection*{wayland\_window.hh}
+\begin{lstlisting}[language=C++]
+#pragma once
+// One xdg-shell toplevel. A Wayland window has no size until the compositor's
+// first configure, so the constructor commits and roundtrips until configured
+// — only then may a Renderer be built on it (the swapchain takes its extent
+// from SurfaceProvider::extent() immediately).
+//
+// Kiosk-friendly by design: set_fullscreen(output) needs no decorations at
+// all (wlroots draws none for clients); windowed mode simply takes whatever
+// size the compositor assigns (tiling compositors will tile it).
+
+#include "wayland_display.hh"
+
+#include "platform.hh"   // SurfaceExtent
+
+struct xdg_surface;
+struct xdg_toplevel;
+
+class WaylandWindow {
+public:
+    // Creates surface + xdg toplevel and waits for the first configure.
+    WaylandWindow(WaylandDisplay& display, const char* title,
+                  const char* app_id, uint32_t width, uint32_t height);
+    ~WaylandWindow();
+
+    WaylandWindow(const WaylandWindow&) = delete;
+    WaylandWindow& operator=(const WaylandWindow&) = delete;
+
+    bool valid() const { return surface_ && toplevel_ && configured_; }
+
+    wl_surface* surface() const { return surface_; }
+
+    // Current drawable size in buffer pixels (logical size × buffer scale).
+    SurfaceExtent extent() const {
+        return { static_cast<uint32_t>(logical_w_ * scale_),
+                 static_cast<uint32_t>(logical_h_ * scale_) };
+    }
+
+    // Wayland pointer/wheel positions are surface-local logical units; the
+    // renderer draws in buffer pixels. Hosts multiply by this to convert.
+    int32_t buffer_scale() const { return scale_; }
+
+    void set_fullscreen(wl_output* output);   // null = compositor chooses
+    void unset_fullscreen();
+
+    // Unmaps the toplevel (NULL-buffer attach+commit — the standard xdg-shell
+    // "hide without destroying" idiom; committing a NULL buffer unmaps the
+    // surface, and that NULL state persists across later commits that don't
+    // attach() again). No "show" counterpart needed — the next real frame the
+    // caller presents (via the Renderer's normal swapchain present) attaches
+    // a buffer again and re-maps it.
+    void hide();
+
+    bool closed() const { return closed_; }
+    // True once after the size changed since the last call — the host calls
+    // Renderer::notifyResized() on it (see renderer.hh's comment: needed when
+    // a window jumps to a new size in one step, e.g. going fullscreen).
+    bool take_resized() { bool r = resized_; resized_ = false; return r; }
+
+    // Protocol listener entry points (public: named by the namespace-scope
+    // listener tables in the .cc; not part of the consumer API).
+    static void on_xdg_surface_configure(void* data, xdg_surface* s, uint32_t serial);
+    static void on_toplevel_configure(void* data, xdg_toplevel* t,
+                                      int32_t w, int32_t h, wl_array* states);
+    static void on_toplevel_close(void* data, xdg_toplevel* t);
+    static void on_surface_enter(void* data, wl_surface* s, wl_output* output);
+    static void on_surface_leave(void* data, wl_surface* s, wl_output* output);
+
+private:
+    void apply_scale(int32_t scale);
+
+    WaylandDisplay& display_;
+    wl_surface*     surface_  = nullptr;
+    xdg_surface*    xdg_surface_ = nullptr;
+    xdg_toplevel*   toplevel_ = nullptr;
+
+    int32_t logical_w_ = 0, logical_h_ = 0;   // current, from configure
+    int32_t pending_w_ = 0, pending_h_ = 0;   // toplevel configure, pre-ack
+    int32_t scale_     = 1;                   // integer buffer scale
+
+    bool configured_ = false;
+    bool closed_     = false;
+    bool resized_    = false;
+};
+\end{lstlisting}
+\subsection*{wayland\_window.cc}
+\begin{lstlisting}[language=C++]
+#include "wayland_window.hh"
+
+#include "xdg-shell-client-protocol.h"
+
+#include <cstdio>
+
+// ── listeners ───────────────────────────────────────────────────────────────
+
+void WaylandWindow::on_xdg_surface_configure(void* data, xdg_surface* s,
+                                             uint32_t serial)
+{
+    auto* w = static_cast<WaylandWindow*>(data);
+    xdg_surface_ack_configure(s, serial);
+    // 0x0 from the toplevel means "client decides" — keep the current size.
+    if (w->pending_w_ > 0 && w->pending_h_ > 0 &&
+        (w->pending_w_ != w->logical_w_ || w->pending_h_ != w->logical_h_)) {
+        w->logical_w_ = w->pending_w_;
+        w->logical_h_ = w->pending_h_;
+        w->resized_   = true;
+    }
+    w->configured_ = true;
+}
+
+void WaylandWindow::on_toplevel_configure(void* data, xdg_toplevel*,
+                                          int32_t width, int32_t height,
+                                          wl_array*)
+{
+    auto* w = static_cast<WaylandWindow*>(data);
+    w->pending_w_ = width;
+    w->pending_h_ = height;
+}
+
+void WaylandWindow::on_toplevel_close(void* data, xdg_toplevel*)
+{
+    static_cast<WaylandWindow*>(data)->closed_ = true;
+}
+
+void WaylandWindow::on_surface_enter(void* data, wl_surface*, wl_output* output)
+{
+    auto* w = static_cast<WaylandWindow*>(data);
+    if (const WaylandOutput* out = w->display_.find_output(output))
+        w->apply_scale(out->scale);
+}
+
+void WaylandWindow::on_surface_leave(void*, wl_surface*, wl_output*) {}
+
+namespace {
+
+const xdg_surface_listener kXdgSurfaceListener = {
+    WaylandWindow::on_xdg_surface_configure,
+};
+
+const xdg_toplevel_listener kToplevelListener = {
+    WaylandWindow::on_toplevel_configure,
+    WaylandWindow::on_toplevel_close,
+};
+
+const wl_surface_listener kSurfaceListener = {
+    WaylandWindow::on_surface_enter,
+    WaylandWindow::on_surface_leave,
+};
+
+}  // namespace
+
+// ── lifecycle ───────────────────────────────────────────────────────────────
+
+WaylandWindow::WaylandWindow(WaylandDisplay& display, const char* title,
+                             const char* app_id, uint32_t width, uint32_t height)
+    : display_(display), logical_w_((int32_t)width), logical_h_((int32_t)height)
+{
+    if (!display_.valid()) return;
+
+    surface_ = wl_compositor_create_surface(display_.compositor());
+    wl_surface_add_listener(surface_, &kSurfaceListener, this);
+
+    xdg_surface_ = xdg_wm_base_get_xdg_surface(display_.wm_base(), surface_);
+    xdg_surface_add_listener(xdg_surface_, &kXdgSurfaceListener, this);
+
+    toplevel_ = xdg_surface_get_toplevel(xdg_surface_);
+    xdg_toplevel_add_listener(toplevel_, &kToplevelListener, this);
+    xdg_toplevel_set_title(toplevel_, title);
+    xdg_toplevel_set_app_id(toplevel_, app_id);
+
+    // The window exists only after the first configure/ack exchange — no
+    // size, no mapping before that. The Renderer must be constructed after
+    // this returns (its swapchain reads extent() immediately).
+    wl_surface_commit(surface_);
+    while (!configured_ && !closed_)
+        wl_display_roundtrip(display_.display());
+    resized_ = false;   // the initial size is not a "resize"
+}
+
+WaylandWindow::~WaylandWindow()
+{
+    if (toplevel_)    xdg_toplevel_destroy(toplevel_);
+    if (xdg_surface_) xdg_surface_destroy(xdg_surface_);
+    if (surface_)     wl_surface_destroy(surface_);
+    // Let the compositor see the teardown before any next window reuses
+    // the spot (also flushes the destroy requests).
+    display_.roundtrip();
+}
+
+void WaylandWindow::set_fullscreen(wl_output* output)
+{
+    if (!toplevel_) return;
+    xdg_toplevel_set_fullscreen(toplevel_, output);
+    wl_surface_commit(surface_);
+    // The new size arrives via configure; pump until it lands so the caller
+    // can rebuild the swapchain at the real extent right away.
+    display_.roundtrip();
+}
+
+void WaylandWindow::unset_fullscreen()
+{
+    if (!toplevel_) return;
+    xdg_toplevel_unset_fullscreen(toplevel_);
+    wl_surface_commit(surface_);
+    display_.roundtrip();
+}
+
+void WaylandWindow::hide()
+{
+    if (!surface_) return;
+    wl_surface_attach(surface_, nullptr, 0, 0);
+    wl_surface_commit(surface_);
+}
+
+void WaylandWindow::apply_scale(int32_t scale)
+{
+    if (scale == scale_ || scale < 1) return;
+    scale_ = scale;
+    // Buffers are logical×scale from now on; the compositor is told via
+    // buffer_scale (takes effect with the swapchain's next present/commit).
+    wl_surface_set_buffer_scale(surface_, scale);
+    resized_ = true;
+}
+\end{lstlisting}
+\subsection*{wayland\_display.hh}
+\begin{lstlisting}[language=C++]
+#pragma once
+// One Wayland connection: registry globals, outputs, seat input, event pump.
+//
+// The pump (dispatch()) is the MsgWaitForMultipleObjects equivalent: it
+// sleeps on {display fd, waker eventfd, key-repeat timerfd} up to a timeout,
+// then dispatches whatever arrived. Seat events are translated into the
+// engine's InputSink (input.hh) — the counterpart of win32_translate_input —
+// routed per focused wl_surface: hosts register a sink per surface they care
+// about (set_sink); surfaces without a sink drop input (that is how a
+// read-only mirror window ignores clicks). Key codes are mapped from xkb
+// keysyms into the keys.hh space; key repeat is client-side on Wayland, so
+// the pump re-emits the held key from a timerfd armed per wl_keyboard's
+// repeat_info.
+
+#include "input.hh"
+#include "wayland_platform.hh"
+
+#include <wayland-client.h>
+
+#include <cstdint>
+#include <string>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
+
+struct xdg_wm_base;   // generated xdg-shell-client-protocol.h (linked in .cc)
+
+struct WaylandOutput {
+    wl_output*  output = nullptr;
+    uint32_t    name_id = 0;       // registry name, for hotplug removal
+    int32_t     x = 0, y = 0;      // position in the compositor's layout
+    int32_t     width = 0, height = 0;  // current mode, physical px
+    int32_t     scale = 1;
+    // The output's physical size in MILLIMETRES, as wl_output.geometry reports
+    // it. Both were being received and discarded, which left nothing anywhere
+    // in this engine that could answer "how big is a pixel" — so a margin could
+    // only ever be authored in pixels and came out a different physical size on
+    // every panel. Zero means the compositor did not say (it is entitled not
+    // to: a headless or nested output has no physical size), and a caller must
+    // treat that as unknown rather than as a very small screen.
+    int32_t     phys_mm_w = 0, phys_mm_h = 0;
+    std::string name;              // connector name, e.g. "HDMI-A-1" (v4+)
+};
+
+class WaylandDisplay {
+public:
+    WaylandDisplay();   // connect + bind globals; check valid() after
+    ~WaylandDisplay();
+
+    WaylandDisplay(const WaylandDisplay&) = delete;
+    WaylandDisplay& operator=(const WaylandDisplay&) = delete;
+
+    bool valid() const { return display_ && compositor_ && wm_base_; }
+
+    wl_display*    display()    const { return display_; }
+    wl_compositor* compositor() const { return compositor_; }
+    xdg_wm_base*   wm_base()    const { return wm_base_; }
+
+    // Outputs in bind order (Wayland has no "primary"; index 0 by convention).
+    const std::vector<WaylandOutput>& outputs() const { return outputs_; }
+    const WaylandOutput* find_output(wl_output* o) const;
+
+    // Pixels per inch of the first output that reported a physical size, or 0
+    // when none did. Derived from the mode and the millimetres rather than
+    // from any compositor-side scale factor: the scale is a UI preference, and
+    // this is a measurement.
+    float primaryDpi() const;
+
+    // Route input events from `surface` to `sink` (null unregisters).
+    void set_sink(wl_surface* surface, InputSink* sink);
+
+    // Cursor policy per surface. By default every surface gets the themed
+    // arrow on pointer enter (Wayland requires the client to supply one, or
+    // the pointer image is undefined over it). Register a surface here to
+    // leave the pointer hidden over it instead — for a pure viewing surface
+    // (fullscreen art, video) where the cursor is only clutter. Applied on
+    // the next pointer enter, and immediately if the pointer is already
+    // inside that surface.
+    void set_cursor_hidden(wl_surface* surface, bool hidden);
+
+    // Pointer images a surface can ask for. Deliberately tiny: the shapes a
+    // UI actually needs to distinguish — "you can click this" and "you can
+    // type here" — not a mirror of the full X cursor font. Nested rather than
+    // file-scope so it cannot collide with a consumer's own cursor enum.
+    enum class CursorShape { Arrow, Hand, Text };
+
+    // Which themed pointer a surface shows. Orthogonal to set_cursor_hidden:
+    // hidden wins while it is set, and the shape is what returns when it is
+    // cleared. Applied on the next pointer enter, and immediately if the
+    // pointer is already inside that surface — so a client may call this from
+    // its own hover hit-testing, every frame if it likes (a repeat of the
+    // shape already showing costs nothing).
+    void set_cursor_shape(wl_surface* surface, CursorShape shape);
+
+    // Hold the screen awake while `surface` is up (fullscreen artwork, video)
+    // — Wayland's answer to SetThreadExecutionState(ES_DISPLAY_REQUIRED).
+    // Needs the compositor to expose zwp_idle_inhibit_manager_v1; a no-op if
+    // it doesn't, since there is no other portable way to ask. Idempotent:
+    // inhibiting an already-inhibited surface does nothing.
+    void set_idle_inhibited(wl_surface* surface, bool inhibited);
+
+    // Ask the compositor to stop handling ITS shortcuts (volume keys, $mod
+    // bindings) while `surface` has keyboard focus, delivering every key to
+    // us instead — zwp_keyboard_shortcuts_inhibit_v1. All-or-nothing by
+    // design of the protocol. The compositor decides (sway: `seat *
+    // shortcuts_inhibitor`, bindsym --inhibited as the escape hatch); a no-op
+    // where the manager is absent. Idempotent.
+    void set_shortcuts_inhibited(wl_surface* surface, bool inhibited);
+
+    // Put UTF-8 text on the system clipboard (the selection). Needs the
+    // compositor to expose wl_data_device_manager and a recent input serial
+    // (captured from key/pointer events); a no-op if either is missing. The
+    // owning data source stays alive to answer paste requests until replaced
+    // or cancelled, serviced by dispatch().
+    void set_clipboard_text(const std::string& utf8);
+
+    // Reads the current system clipboard as UTF-8 (empty string if there is
+    // none, the compositor lacks the protocol, or nothing offers text).
+    // Synchronous: writes to a pipe the offering client reads from, then
+    // blocks on our end with a bounded poll() timeout — the same pattern
+    // every desktop toolkit uses for paste (it's a short, user-triggered op).
+    std::string get_clipboard_text();
+
+    FrameWaker& waker() { return waker_; }
+
+    // Pump: sleep up to timeout_ms for display events / waker / key repeat,
+    // dispatch them. `extra_fd` (when >= 0) is included in the poll and left
+    // readable for the caller to drain — the host does this with its own
+    // timerfd, so a 60 Hz animation is not paced by the 250 ms display timeout.
+    // Returns false when the connection died (compositor gone or protocol
+    // error) — the host should quit.
+    bool dispatch(int timeout_ms, int extra_fd = -1);
+
+    void roundtrip();
+
+private:
+    // registry
+    static void on_global(void* data, wl_registry* reg, uint32_t name,
+                          const char* iface, uint32_t version);
+    static void on_global_remove(void* data, wl_registry* reg, uint32_t name);
+
+    void bind_seat(uint32_t name, uint32_t version);
+    void update_seat_devices(uint32_t capabilities);
+
+    InputSink* sink_for(wl_surface* surface) const;
+
+    // seat handlers (members called from static listener thunks in the .cc)
+    void pointer_enter(wl_surface* s, double x, double y);
+    void pointer_leave(wl_surface* s);
+    void pointer_motion(double x, double y);
+    void pointer_button(uint32_t button, bool down);
+    void pointer_axis(double value);   // vertical, wayland sign (positive=down)
+    void keyboard_keymap(int32_t fd, uint32_t size);
+    void keyboard_enter(wl_surface* s);
+    void keyboard_leave(wl_surface* s);
+    void keyboard_key(uint32_t key, bool down);
+    void keyboard_modifiers(uint32_t depressed, uint32_t latched,
+                            uint32_t locked, uint32_t group);
+    void keyboard_repeat_info(int32_t rate, int32_t delay);
+
+    void arm_repeat(uint32_t keycode);
+    void disarm_repeat();
+    void fire_repeat(uint64_t expirations);
+    void emit_key(uint32_t xkb_keycode, bool down);
+
+    // Creates data_device_ (and registers its listener) the first time both
+    // data_device_manager_ and seat_ are available — shared by the copy path
+    // (set_clipboard_text) and the eager registration done as soon as the
+    // registry binds both globals, so the receiving half (data_offer/
+    // selection events) is live even before the app ever copies anything.
+    void ensure_data_device();
+
+    wl_display*    display_    = nullptr;
+    wl_registry*   registry_   = nullptr;
+    wl_compositor* compositor_ = nullptr;
+    xdg_wm_base*   wm_base_    = nullptr;
+
+    wl_seat*     seat_     = nullptr;
+    wl_pointer*  pointer_  = nullptr;
+    wl_keyboard* keyboard_ = nullptr;
+
+    // Clipboard (selection) via the core data-device protocol. The source
+    // outlives set_clipboard_text() to answer paste requests; last_serial_ is
+    // the most recent input-event serial (required by set_selection).
+    wl_data_device_manager* data_device_manager_ = nullptr;
+    wl_data_device*         data_device_         = nullptr;
+    wl_data_source*         selection_source_    = nullptr;
+    std::string             selection_text_;
+    uint32_t                last_serial_ = 0;
+
+    // Receiving half (paste): `pending_offer_` is the offer currently being
+    // announced (mime types trickling in via its own listener) until a
+    // `selection` event promotes it — or drops it — to `selection_offer_`,
+    // the offer that actually answers get_clipboard_text().
+    wl_data_offer* pending_offer_          = nullptr;
+    bool           pending_offer_is_text_  = false;
+    wl_data_offer* selection_offer_        = nullptr;
+    bool           selection_offer_is_text_ = false;
+
+    std::vector<WaylandOutput> outputs_;
+
+    std::unordered_map<wl_surface*, InputSink*> sinks_;
+    std::unordered_set<wl_surface*> cursor_hidden_;   // see set_cursor_hidden
+    // Per-surface pointer image; absent = Arrow. See set_cursor_shape.
+    std::unordered_map<wl_surface*, CursorShape> cursor_shape_;
+    CursorShape shape_for(wl_surface* surface) const;
+
+    // Idle inhibitors, one per inhibited surface (the protocol has no
+    // "inhibit everything" request — each is scoped to a surface, and is
+    // released by destroying the object). Opaque here: the real
+    // zwp_idle_inhibit* types only exist in the .cc, like xdg_wm_base.
+    struct zwp_idle_inhibit_manager_v1* idle_inhibit_manager_ = nullptr;
+    std::unordered_map<wl_surface*, struct zwp_idle_inhibitor_v1*> idle_inhibitors_;
+    // Same shape for keyboard-shortcut inhibitors (one per surface).
+    struct zwp_keyboard_shortcuts_inhibit_manager_v1* shortcuts_manager_ = nullptr;
+    std::unordered_map<wl_surface*, struct zwp_keyboard_shortcuts_inhibitor_v1*> shortcuts_inhibitors_;
+    wl_surface* pointer_focus_  = nullptr;
+    wl_surface* keyboard_focus_ = nullptr;
+    double      pointer_x_ = 0.0, pointer_y_ = 0.0;
+
+    // xkbcommon state (opaque pointers; real types only in the .cc)
+    struct xkb_context* xkb_context_ = nullptr;
+    struct xkb_keymap*  xkb_keymap_  = nullptr;
+    struct xkb_state*   xkb_state_   = nullptr;
+
+    // client-side key repeat
+    int      repeat_timer_fd_ = -1;
+    int32_t  repeat_rate_     = 25;   // chars/sec; wl_keyboard.repeat_info
+    int32_t  repeat_delay_    = 400;  // ms
+    uint32_t repeat_keycode_  = 0;    // xkb keycode currently repeating (0 = none)
+
+    EventFdFrameWaker waker_;
+
+    friend struct WaylandListeners;   // the .cc's static listener thunks
+};
+\end{lstlisting}
+\subsection*{wayland\_input.cc}
+\begin{lstlisting}[language=C++]
+// Pointer, keyboard and key-repeat half of WaylandDisplay, split out of
+// wayland_display.cc (registry, lifecycle, clipboard and the pump stay there).
+// No behaviour change: the same member functions, moved.
+#include "wayland_display.hh"
+
+#include "keys.hh"
+
+#include <linux/input-event-codes.h>
+#include <sys/mman.h>
+#include <sys/timerfd.h>
+#include <unistd.h>
+#include <xkbcommon/xkbcommon.h>
+
+namespace {
+
+// xkb keysym -> keys.hh code (the Win32 VK numeric space; see keys.hh).
+int keysym_to_keycode(xkb_keysym_t sym)
+{
+    switch (sym) {
+        case XKB_KEY_BackSpace: return key::Backspace;
+        case XKB_KEY_Tab:       return key::Tab;
+        case XKB_KEY_Return:
+        case XKB_KEY_KP_Enter:  return key::Enter;
+        case XKB_KEY_Escape:    return key::Escape;
+        case XKB_KEY_space:     return key::Space;
+        case XKB_KEY_Prior:     return key::PageUp;
+        case XKB_KEY_Next:      return key::PageDown;
+        case XKB_KEY_End:       return key::End;
+        case XKB_KEY_Home:      return key::Home;
+        case XKB_KEY_Left:      return key::Left;
+        case XKB_KEY_Up:        return key::Up;
+        case XKB_KEY_Right:     return key::Right;
+        case XKB_KEY_Down:      return key::Down;
+        case XKB_KEY_Delete:    return key::Delete;
+        case XKB_KEY_XF86AudioMute:        return key::VolumeMute;
+        case XKB_KEY_XF86AudioLowerVolume: return key::VolumeDown;
+        case XKB_KEY_XF86AudioRaiseVolume: return key::VolumeUp;
+        case XKB_KEY_Shift_L:
+        case XKB_KEY_Shift_R:   return key::Shift;
+        case XKB_KEY_Control_L:
+        case XKB_KEY_Control_R: return key::Control;
+        case XKB_KEY_Alt_L:
+        case XKB_KEY_Alt_R:     return key::Alt;
+        default: break;
+    }
+    if (sym >= XKB_KEY_F1 && sym <= XKB_KEY_F12)
+        return key::F1 + static_cast<int>(sym - XKB_KEY_F1);
+    if (sym >= XKB_KEY_KP_0 && sym <= XKB_KEY_KP_9)
+        return key::Numpad0 + static_cast<int>(sym - XKB_KEY_KP_0);
+    if (sym >= '0' && sym <= '9') return static_cast<int>(sym);
+    if (sym >= 'a' && sym <= 'z') return static_cast<int>(sym) - 0x20;
+    if (sym >= 'A' && sym <= 'Z') return static_cast<int>(sym);
+    return 0;   // unmapped: onChar still carries any text it produced
+}
+}  // namespace
+
+// ── pointer ─────────────────────────────────────────────────────────────────
+
+void WaylandDisplay::pointer_enter(wl_surface* s, double x, double y)
+{
+    pointer_focus_ = s;
+    pointer_x_ = x;
+    pointer_y_ = y;
+    if (InputSink* sink = sink_for(s))
+        sink->onPointer({PointerAction::Enter, (float)x, (float)y, 0});
+}
+
+void WaylandDisplay::pointer_leave(wl_surface* s)
+{
+    if (InputSink* sink = sink_for(s))
+        sink->onPointer({PointerAction::Leave, 0, 0, 0});
+    if (pointer_focus_ == s) pointer_focus_ = nullptr;
+}
+
+void WaylandDisplay::pointer_motion(double x, double y)
+{
+    pointer_x_ = x;
+    pointer_y_ = y;
+    if (InputSink* sink = sink_for(pointer_focus_))
+        sink->onPointer({PointerAction::Move, (float)x, (float)y, 0});
+}
+
+void WaylandDisplay::pointer_button(uint32_t button, bool down)
+{
+    int b = 0;
+    if      (button == BTN_LEFT)   b = 0;
+    else if (button == BTN_RIGHT)  b = 1;
+    else if (button == BTN_MIDDLE) b = 2;
+    // The two thumb buttons. evdev names them SIDE/EXTRA rather than
+    // back/forward, but every desktop maps them that way — see input.hh.
+    else if (button == BTN_SIDE)   b = 3;
+    else if (button == BTN_EXTRA)  b = 4;
+    else return;
+    if (InputSink* sink = sink_for(pointer_focus_))
+        sink->onPointer({down ? PointerAction::Down : PointerAction::Up,
+                         (float)pointer_x_, (float)pointer_y_, b});
+}
+
+void WaylandDisplay::pointer_axis(double value)
+{
+    // Wayland: positive = scroll down; one wheel detent ≈ 15. The engine
+    // (like Win32) wants positive = up, ±1 per detent.
+    if (InputSink* sink = sink_for(pointer_focus_))
+        sink->onWheel({(float)pointer_x_, (float)pointer_y_,
+                       (float)(-value / 15.0)});
+}
+
+// ── keyboard ────────────────────────────────────────────────────────────────
+
+void WaylandDisplay::keyboard_keymap(int32_t fd, uint32_t size)
+{
+    disarm_repeat();
+    if (xkb_state_)  { xkb_state_unref(xkb_state_);   xkb_state_  = nullptr; }
+    if (xkb_keymap_) { xkb_keymap_unref(xkb_keymap_); xkb_keymap_ = nullptr; }
+
+    char* mapped = static_cast<char*>(mmap(nullptr, size, PROT_READ,
+                                           MAP_PRIVATE, fd, 0));
+    if (mapped != MAP_FAILED) {
+        xkb_keymap_ = xkb_keymap_new_from_string(xkb_context_, mapped,
+                                                 XKB_KEYMAP_FORMAT_TEXT_V1,
+                                                 XKB_KEYMAP_COMPILE_NO_FLAGS);
+        munmap(mapped, size);
+    }
+    close(fd);
+    if (xkb_keymap_)
+        xkb_state_ = xkb_state_new(xkb_keymap_);
+}
+
+void WaylandDisplay::keyboard_enter(wl_surface* s) { keyboard_focus_ = s; }
+
+void WaylandDisplay::keyboard_leave(wl_surface* s)
+{
+    disarm_repeat();
+    if (keyboard_focus_ == s) keyboard_focus_ = nullptr;
+}
+
+void WaylandDisplay::emit_key(uint32_t xkb_keycode, bool down)
+{
+    InputSink* sink = sink_for(keyboard_focus_);
+    if (!sink || !xkb_state_) return;
+
+    xkb_keysym_t sym = xkb_state_key_get_one_sym(xkb_state_, xkb_keycode);
+    int code = keysym_to_keycode(sym);
+    if (code)
+        sink->onKey({code, down});
+    if (down) {
+        uint32_t cp = xkb_state_key_get_utf32(xkb_state_, xkb_keycode);
+        if (cp)
+            sink->onChar({cp});
+    }
+}
+
+void WaylandDisplay::keyboard_key(uint32_t key, bool down)
+{
+    uint32_t xkb_keycode = key + 8;   // evdev -> xkb offset
+    emit_key(xkb_keycode, down);
+
+    if (down) {
+        if (xkb_keymap_ && xkb_keymap_key_repeats(xkb_keymap_, xkb_keycode))
+            arm_repeat(xkb_keycode);
+    } else if (xkb_keycode == repeat_keycode_) {
+        disarm_repeat();
+    }
+}
+
+void WaylandDisplay::keyboard_modifiers(uint32_t depressed, uint32_t latched,
+                                        uint32_t locked, uint32_t group)
+{
+    if (xkb_state_)
+        xkb_state_update_mask(xkb_state_, depressed, latched, locked,
+                              0, 0, group);
+}
+
+
+void WaylandDisplay::keyboard_repeat_info(int32_t rate, int32_t delay)
+{
+    repeat_rate_  = rate;    // keys/sec; 0 disables repeat (protocol)
+    repeat_delay_ = delay;   // ms
+}
+
+// ── key repeat (client-side on Wayland) ─────────────────────────────────────
+
+void WaylandDisplay::arm_repeat(uint32_t keycode)
+{
+    repeat_keycode_ = keycode;
+    if (repeat_timer_fd_ < 0 || repeat_rate_ <= 0) return;
+    itimerspec spec{};
+    spec.it_value.tv_sec     = repeat_delay_ / 1000;
+    spec.it_value.tv_nsec    = (repeat_delay_ % 1000) * 1000000L;
+    long interval_ns         = 1000000000L / repeat_rate_;
+    spec.it_interval.tv_sec  = interval_ns / 1000000000L;
+    spec.it_interval.tv_nsec = interval_ns % 1000000000L;
+    timerfd_settime(repeat_timer_fd_, 0, &spec, nullptr);
+}
+
+void WaylandDisplay::disarm_repeat()
+{
+    repeat_keycode_ = 0;
+    if (repeat_timer_fd_ < 0) return;
+    itimerspec spec{};   // zero = disarm
+    timerfd_settime(repeat_timer_fd_, 0, &spec, nullptr);
+}
+
+void WaylandDisplay::fire_repeat(uint64_t expirations)
+{
+    if (!repeat_keycode_) return;
+    // Collapse a backlog to a handful — a stalled frame shouldn't dump
+    // hundreds of repeats into the buffer at once.
+    if (expirations > 4) expirations = 4;
+    for (uint64_t i = 0; i < expirations; ++i)
+        emit_key(repeat_keycode_, true);
+}
+\end{lstlisting}
+\subsection*{CMakeLists.txt}
+\begin{lstlisting}[language=C++]
+# glue/linux: WORKING COPY of the Linux (Wayland) glue of the Vulkan canvas engine.
+#
+# This is NOT part of the essential repository (src_VkCanvasLbLaw): per-platform window/input/surface
+# code is glue. The recipe that explains it lives in doc_VkCanvasLbLaw/recipes/RECIPE_LINUX_WAYLAND.tex;
+# an application copies this directory into its own Linux platform repository (or points
+# VK_CANVAS_GLUE_DIR at it while developing) and adds it AFTER the engine and app_shell:
+#
+#   add_subdirectory(<src_VkCanvasLbLaw>)                      # vk_canvas_engine, vk_canvas_text, ...
+#   add_subdirectory(<src_VkCanvasLbLaw>/app_shell app_shell)  # app_shell (portable)
+#   add_subdirectory(<glue>/linux linux)                       # vk_canvas_wayland, app_shell_wayland
+#
+# Targets: vk_canvas_wayland (window, input, surface), app_shell_wayland (the Host implementation),
+# idle_sample (reference app measuring idle cost).
+#
+# platform/linux — raw-Wayland desktop backend, built as the static library
+# `vk_canvas_wayland`. Unlike the Win32 backend (a single .cc consumers
+# compile directly), this is a library because the xdg-shell protocol glue is
+# GENERATED at build time by wayland-scanner from the system wayland-protocols
+# XML — still the raw protocol, just its C marshalling stubs.
+#
+# Consumers: add_subdirectory this AFTER vk_canvas core (the lib links
+# vk_canvas_engine) and link `vk_canvas_wayland`. Dependencies are the Wayland
+# equivalents of user32.dll — no toolkits:
+#   wayland-client   wire-protocol marshalling
+#   wayland-cursor   cursor-theme loader (part of the wayland package)
+#   xkbcommon        keymap interpretation (what TranslateMessage did on Win32)
+
+find_library(VCE_WAYLAND_CLIENT_LIB NAMES wayland-client REQUIRED)
+find_library(VCE_WAYLAND_CURSOR_LIB NAMES wayland-cursor REQUIRED)
+find_library(VCE_XKBCOMMON_LIB      NAMES xkbcommon      REQUIRED)
+find_path(VCE_WAYLAND_INCLUDE_DIR NAMES wayland-client.h REQUIRED)
+
+find_program(VCE_WAYLAND_SCANNER wayland-scanner REQUIRED)
+# pkg-config's `pkgdatadir` for wayland-protocols, without pkg-config: the dir
+# is wherever the XML we generate from lives. find_path returns the prefix
+# containing the relative name, i.e. <prefix>/stable/xdg-shell/xdg-shell.xml.
+find_path(VCE_WAYLAND_PROTOCOLS
+    NAMES stable/xdg-shell/xdg-shell.xml
+    PATHS /usr/share/wayland-protocols /usr/local/share/wayland-protocols
+    DOC "wayland-protocols datadir (what `pkg-config --variable=pkgdatadir wayland-protocols` gave)")
+set(_gen_dir ${CMAKE_CURRENT_BINARY_DIR}/protocols)
+
+# Every protocol we bind is generated the same way: a client header + the
+# marshalling stubs, both from the system XML. Adding one is a single call.
+#   xdg-shell     — the window itself (stable)
+#   idle-inhibit  — "don't blank the screen while this surface is up", for
+#                   fullscreen art (unstable v1; the only version that exists)
+function(vce_wayland_protocol name xml)
+    add_custom_command(
+        OUTPUT ${_gen_dir}/${name}-client-protocol.h
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_gen_dir}
+        COMMAND ${VCE_WAYLAND_SCANNER} client-header ${xml}
+                ${_gen_dir}/${name}-client-protocol.h
+        DEPENDS ${xml}
+        COMMENT "wayland-scanner: ${name} client header")
+    add_custom_command(
+        OUTPUT ${_gen_dir}/${name}-protocol.c
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_gen_dir}
+        COMMAND ${VCE_WAYLAND_SCANNER} private-code ${xml}
+                ${_gen_dir}/${name}-protocol.c
+        DEPENDS ${xml}
+        COMMENT "wayland-scanner: ${name} marshalling stubs")
+    # The generated .c includes the generated header.
+    set_source_files_properties(${_gen_dir}/${name}-protocol.c PROPERTIES
+        OBJECT_DEPENDS ${_gen_dir}/${name}-client-protocol.h)
+endfunction()
+
+vce_wayland_protocol(xdg-shell
+    ${VCE_WAYLAND_PROTOCOLS}/stable/xdg-shell/xdg-shell.xml)
+vce_wayland_protocol(idle-inhibit-unstable-v1
+    ${VCE_WAYLAND_PROTOCOLS}/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml)
+vce_wayland_protocol(keyboard-shortcuts-inhibit-unstable-v1
+    ${VCE_WAYLAND_PROTOCOLS}/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml)
+
+add_library(vk_canvas_wayland STATIC
+    wayland_platform.cc
+    wayland_display.cc
+    wayland_input.cc
+    wayland_window.cc
+    ${_gen_dir}/xdg-shell-protocol.c
+    ${_gen_dir}/idle-inhibit-unstable-v1-protocol.c
+    ${_gen_dir}/keyboard-shortcuts-inhibit-unstable-v1-protocol.c
+)
+target_sources(vk_canvas_wayland PRIVATE
+    ${_gen_dir}/xdg-shell-client-protocol.h
+    ${_gen_dir}/idle-inhibit-unstable-v1-client-protocol.h
+    ${_gen_dir}/keyboard-shortcuts-inhibit-unstable-v1-client-protocol.h)
+
+target_include_directories(vk_canvas_wayland
+    PUBLIC  ${CMAKE_CURRENT_SOURCE_DIR} ${VCE_WAYLAND_INCLUDE_DIR}
+    PRIVATE ${_gen_dir})
+
+# PUBLIC: the headers consumers include (<wayland-client.h> via
+# wayland_display.hh) and the link libs both propagate.
+target_link_libraries(vk_canvas_wayland
+    PUBLIC vk_canvas_engine
+           ${VCE_WAYLAND_CLIENT_LIB}
+           ${VCE_WAYLAND_CURSOR_LIB}
+           ${VCE_XKBCOMMON_LIB})
+
+# ── app_shell Host for Wayland (was app_shell/os/wayland_host.cc, target app_shell_wayland) ──────────────
+if(NOT VK_CANVAS_DIR)
+    set(VK_CANVAS_DIR ${CMAKE_CURRENT_LIST_DIR}/../../../src_VkCanvasLbLaw CACHE PATH
+        "src_VkCanvasLbLaw source root")
+endif()
+if(TARGET app_shell)
+    add_library(app_shell_wayland STATIC wayland_host.cc)
+    target_link_libraries(app_shell_wayland PUBLIC app_shell)
+    # wayland_host.cc includes file_byte_reader.hh (app_shell/os, desktop asset reader) and the
+    # backend headers of this directory.
+    target_include_directories(app_shell_wayland PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}
+        ${VK_CANVAS_DIR}/app_shell/os)
+
+    # Reference sample for the on-demand frame contract: a complete Wayland app (Host +
+    # FrameScheduler + Renderer) used to measure idle cost (doc_VkCanvasLbLaw PERFORMANCE.md).
+    # It sits beside <build>/assets so FileAssetReader finds the shaders.
+    if(TARGET vk_canvas_engine)
+        add_executable(idle_sample idle_sample.cc)
+        target_link_libraries(idle_sample PRIVATE app_shell app_shell_wayland
+            vk_canvas_wayland vk_canvas_engine)
+        set_target_properties(idle_sample PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+        if(TARGET compile_canvas_shaders)
+            add_dependencies(idle_sample compile_canvas_shaders compile_canvas_compute_shaders)
+        endif()
+    endif()
+endif()
+\end{lstlisting}
+\subsection*{idle\_sample.cc (runnable example using the Host)}
+\begin{lstlisting}[language=C++]
+// Dev sample for the on-demand frame contract (Wayland). One window, one panel
+// and a button; a click runs a 1.5 s slide animation. Nothing else ever moves,
+// so an idle window must draw ZERO frames. This is what docs/PERFORMANCE.md's
+// "Render on demand" numbers were measured with.
+//
+//   idle_sample [--seconds N] [--continuous] [--always]
+//
+//   --seconds N   exit after N seconds and print the frame count
+//   --continuous  opt in to drawing every loop iteration (FrameScheduler)
+//   --animate     the slide animation loops forever (frames paced by FIFO present)
+//   --always      the pre-P1.5c demo loop: pump(true) + draw, no scheduling
+//                 (only for before/after measurement)
+//
+// Built with -DIDLE_SAMPLE_LEGACY it uses only the pre-P1.5c API (a plain dirty
+// flag), which is how the "before" numbers were taken from the old tree.
+//
+// It prints "frames=<n>" every second so a log shows the idle rate.
+#include "app_main.hh"
+#include "app_view.hh"
+#include "canvas.hh"
+#ifndef IDLE_SAMPLE_LEGACY
+#include "frame_scheduler.hh"
+#endif
+#include "host.hh"
+#include "platform.hh"
+#include "renderer.hh"
+
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <memory>
+#include <vector>
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+class IdleSample : public AppView {
+public:
+    int run(int seconds, bool continuous, bool always, bool animate) {
+        if (animate) { animating_ = true; animStart_ = Clock::now(); loop_ = true; }
+        host_ = make_host();
+        WindowOptions wo; wo.width = 640; wo.height = 360; wo.fullscreen = false;
+        host_->setWindowOptions(wo);
+        if (!host_ || !host_->init(this)) return 1;
+        renderer_ = std::make_unique<Renderer>(host_->surfaceProvider(), host_->assetReader());
+#ifndef IDLE_SAMPLE_LEGACY
+        frames_.setContinuous(continuous);
+#else
+        (void)continuous;
+#endif
+        if (seconds > 0) host_->startTimer(1, seconds * 1000);   // wakes a sleeping pump
+
+        const auto start = Clock::now();
+        auto lastReport = start;
+        uint64_t drawn = 0, lastDrawn = 0;
+        while (!host_->quitRequested() && !quit_) {
+#ifndef IDLE_SAMPLE_LEGACY
+            const bool haveWork = always ? true : frames_.haveWork();
+#else
+            const bool haveWork = always ? true : dirty_;
+#endif
+            host_->pump(haveWork);
+            if (host_->quitRequested()) break;
+            if (timedOut_) break;
+#ifndef IDLE_SAMPLE_LEGACY
+            if (host_->takeFrameRequest()) frames_.requestFrame();
+            const bool doDraw = always || frames_.takeFrame();
+#else
+            const bool doDraw = always || dirty_;
+            dirty_ = false;
+#endif
+            if (doDraw) {
+                const bool animating = draw();
+                ++drawn;
+#ifndef IDLE_SAMPLE_LEGACY
+                if (!always) frames_.endFrame(animating, renderer_->takeTextAtlasBaked());
+#else
+                dirty_ = animating;
+#endif
+            }
+            const auto now = Clock::now();
+            if (now - lastReport >= std::chrono::seconds(1)) {
+                std::printf("frames=%llu (+%llu)\n", (unsigned long long)drawn,
+                            (unsigned long long)(drawn - lastDrawn));
+                std::fflush(stdout);
+                lastDrawn = drawn; lastReport = now;
+            }
+        }
+        std::printf("total frames=%llu\n", (unsigned long long)drawn);
+        shutdown();
+        renderer_.reset();
+        return 0;
+    }
+
+    void onHostResized() override {
+        if (renderer_) renderer_->notifyResized();
+#ifdef IDLE_SAMPLE_LEGACY
+        dirty_ = true;
+#endif
+    }
+    void shutdown() override { quit_ = true; }
+
+    void onMouseMove(int x, int y) override {
+        mx_ = x; my_ = y;
+#ifdef IDLE_SAMPLE_LEGACY
+        dirty_ = true;
+#endif
+    }
+    void onLButtonDown(int x, int y) override {
+        if (x >= btnX() && x <= btnX() + btnW() && y >= btnY() && y <= btnY() + btnH()) {
+            animStart_ = Clock::now();
+            animating_ = true;
+#ifdef IDLE_SAMPLE_LEGACY
+            dirty_ = true;
+#endif
+        }
+    }
+    void onTimer(int) override { timedOut_ = true; }
+
+private:
+    float btnX() const { return 40; }
+    float btnY() const { return 280; }
+    float btnW() const { return 160; }
+    float btnH() const { return 50; }
+
+    // Returns true while the slide animation is still running.
+    bool draw() {
+        curves_.clear(); shapes_.clear();
+        Canvas c(curves_, renderer_->width(), renderer_->height(), 0, 0, 0, 0);
+        c.useShapes(&shapes_);
+        c.rect(20, 20, c.w() - 40, c.h() - 40, Color{0.12f, 0.13f, 0.16f, 1}, 12);
+        float t = 0;
+        if (animating_) {
+            const float s = std::chrono::duration<float>(Clock::now() - animStart_).count() / 1.5f;
+            if (s >= 1.0f) { if (loop_) animStart_ = Clock::now(); else animating_ = false; } else t = s;
+        }
+        c.rect(40 + t * (c.w() - 140), 60, 60, 60, Color{0.2f, 0.6f, 0.9f, 1}, 8);
+        c.rect(btnX(), btnY(), btnW(), btnH(), Color{0.3f, 0.3f, 0.36f, 1}, 8);
+        renderer_->draw(curves_, 0, {}, {}, {}, shapes_);
+        return animating_;
+    }
+
+    std::unique_ptr<Host>     host_;
+    std::unique_ptr<Renderer> renderer_;
+#ifndef IDLE_SAMPLE_LEGACY
+    FrameScheduler            frames_;
+#endif
+    std::vector<float>        curves_, shapes_;
+    Clock::time_point         animStart_;
+    bool loop_ = false, animating_ = false, quit_ = false, timedOut_ = false;
+#ifdef IDLE_SAMPLE_LEGACY
+    bool dirty_ = true;
+#endif
+    int  mx_ = 0, my_ = 0;
+};
+
+} // namespace
+
+int app_shell_main(int argc, char** argv) {
+    int seconds = 0; bool continuous = false, always = false, animate = false;
+    for (int i = 1; i < argc; ++i) {
+        if (!std::strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--continuous")) continuous = true;
+        else if (!std::strcmp(argv[i], "--always")) always = true;
+        else if (!std::strcmp(argv[i], "--animate")) animate = true;
+    }
+    IdleSample app;
+    return app.run(seconds, continuous, always, animate);
+}
+\end{lstlisting}
+
+% APPENDIX_HOST_AUTOGEN: files of glue/linux not shown above, verbatim copies.
+\section{Remaining files of the working copy (verbatim)}
+Every other file of \code{test\_VkCanvasLbLaw/glue/linux/}, so that this recipe is complete without the repository (the Gradle wrapper jar is binary: regenerate it with \code{gradle wrapper}).
+\subsection*{idle\_sample.cc}
+\begin{lstlisting}[language=C++]
+// Dev sample for the on-demand frame contract (Wayland). One window, one panel
+// and a button; a click runs a 1.5 s slide animation. Nothing else ever moves,
+// so an idle window must draw ZERO frames. This is what docs/PERFORMANCE.md's
+// "Render on demand" numbers were measured with.
+//
+//   idle_sample [--seconds N] [--continuous] [--always]
+//
+//   --seconds N   exit after N seconds and print the frame count
+//   --continuous  opt in to drawing every loop iteration (FrameScheduler)
+//   --animate     the slide animation loops forever (frames paced by FIFO present)
+//   --always      the pre-P1.5c demo loop: pump(true) + draw, no scheduling
+//                 (only for before/after measurement)
+//
+// Built with -DIDLE_SAMPLE_LEGACY it uses only the pre-P1.5c API (a plain dirty
+// flag), which is how the "before" numbers were taken from the old tree.
+//
+// It prints "frames=<n>" every second so a log shows the idle rate.
+#include "app_main.hh"
+#include "app_view.hh"
+#include "canvas.hh"
+#ifndef IDLE_SAMPLE_LEGACY
+#include "frame_scheduler.hh"
+#endif
+#include "host.hh"
+#include "platform.hh"
+#include "renderer.hh"
+
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <cstdlib>
+#include <memory>
+#include <vector>
+
+namespace {
+
+using Clock = std::chrono::steady_clock;
+
+class IdleSample : public AppView {
+public:
+    int run(int seconds, bool continuous, bool always, bool animate) {
+        if (animate) { animating_ = true; animStart_ = Clock::now(); loop_ = true; }
+        host_ = make_host();
+        WindowOptions wo; wo.width = 640; wo.height = 360; wo.fullscreen = false;
+        host_->setWindowOptions(wo);
+        if (!host_ || !host_->init(this)) return 1;
+        renderer_ = std::make_unique<Renderer>(host_->surfaceProvider(), host_->assetReader());
+#ifndef IDLE_SAMPLE_LEGACY
+        frames_.setContinuous(continuous);
+#else
+        (void)continuous;
+#endif
+        if (seconds > 0) host_->startTimer(1, seconds * 1000);   // wakes a sleeping pump
+
+        const auto start = Clock::now();
+        auto lastReport = start;
+        uint64_t drawn = 0, lastDrawn = 0;
+        while (!host_->quitRequested() && !quit_) {
+#ifndef IDLE_SAMPLE_LEGACY
+            const bool haveWork = always ? true : frames_.haveWork();
+#else
+            const bool haveWork = always ? true : dirty_;
+#endif
+            host_->pump(haveWork);
+            if (host_->quitRequested()) break;
+            if (timedOut_) break;
+#ifndef IDLE_SAMPLE_LEGACY
+            if (host_->takeFrameRequest()) frames_.requestFrame();
+            const bool doDraw = always || frames_.takeFrame();
+#else
+            const bool doDraw = always || dirty_;
+            dirty_ = false;
+#endif
+            if (doDraw) {
+                const bool animating = draw();
+                ++drawn;
+#ifndef IDLE_SAMPLE_LEGACY
+                if (!always) frames_.endFrame(animating, renderer_->takeTextAtlasBaked());
+#else
+                dirty_ = animating;
+#endif
+            }
+            const auto now = Clock::now();
+            if (now - lastReport >= std::chrono::seconds(1)) {
+                std::printf("frames=%llu (+%llu)\n", (unsigned long long)drawn,
+                            (unsigned long long)(drawn - lastDrawn));
+                std::fflush(stdout);
+                lastDrawn = drawn; lastReport = now;
+            }
+        }
+        std::printf("total frames=%llu\n", (unsigned long long)drawn);
+        shutdown();
+        renderer_.reset();
+        return 0;
+    }
+
+    void onHostResized() override {
+        if (renderer_) renderer_->notifyResized();
+#ifdef IDLE_SAMPLE_LEGACY
+        dirty_ = true;
+#endif
+    }
+    void shutdown() override { quit_ = true; }
+
+    void onMouseMove(int x, int y) override {
+        mx_ = x; my_ = y;
+#ifdef IDLE_SAMPLE_LEGACY
+        dirty_ = true;
+#endif
+    }
+    void onLButtonDown(int x, int y) override {
+        if (x >= btnX() && x <= btnX() + btnW() && y >= btnY() && y <= btnY() + btnH()) {
+            animStart_ = Clock::now();
+            animating_ = true;
+#ifdef IDLE_SAMPLE_LEGACY
+            dirty_ = true;
+#endif
+        }
+    }
+    void onTimer(int) override { timedOut_ = true; }
+
+private:
+    float btnX() const { return 40; }
+    float btnY() const { return 280; }
+    float btnW() const { return 160; }
+    float btnH() const { return 50; }
+
+    // Returns true while the slide animation is still running.
+    bool draw() {
+        curves_.clear(); shapes_.clear();
+        Canvas c(curves_, renderer_->width(), renderer_->height(), 0, 0, 0, 0);
+        c.useShapes(&shapes_);
+        c.rect(20, 20, c.w() - 40, c.h() - 40, Color{0.12f, 0.13f, 0.16f, 1}, 12);
+        float t = 0;
+        if (animating_) {
+            const float s = std::chrono::duration<float>(Clock::now() - animStart_).count() / 1.5f;
+            if (s >= 1.0f) { if (loop_) animStart_ = Clock::now(); else animating_ = false; } else t = s;
+        }
+        c.rect(40 + t * (c.w() - 140), 60, 60, 60, Color{0.2f, 0.6f, 0.9f, 1}, 8);
+        c.rect(btnX(), btnY(), btnW(), btnH(), Color{0.3f, 0.3f, 0.36f, 1}, 8);
+        renderer_->draw(curves_, 0, {}, {}, {}, shapes_);
+        return animating_;
+    }
+
+    std::unique_ptr<Host>     host_;
+    std::unique_ptr<Renderer> renderer_;
+#ifndef IDLE_SAMPLE_LEGACY
+    FrameScheduler            frames_;
+#endif
+    std::vector<float>        curves_, shapes_;
+    Clock::time_point         animStart_;
+    bool loop_ = false, animating_ = false, quit_ = false, timedOut_ = false;
+#ifdef IDLE_SAMPLE_LEGACY
+    bool dirty_ = true;
+#endif
+    int  mx_ = 0, my_ = 0;
+};
+
+} // namespace
+
+int app_shell_main(int argc, char** argv) {
+    int seconds = 0; bool continuous = false, always = false, animate = false;
+    for (int i = 1; i < argc; ++i) {
+        if (!std::strcmp(argv[i], "--seconds") && i + 1 < argc) seconds = std::atoi(argv[++i]);
+        else if (!std::strcmp(argv[i], "--continuous")) continuous = true;
+        else if (!std::strcmp(argv[i], "--always")) always = true;
+        else if (!std::strcmp(argv[i], "--animate")) animate = true;
+    }
+    IdleSample app;
+    return app.run(seconds, continuous, always, animate);
+}
+\end{lstlisting}
+\subsection*{wayland\_display.cc}
+\begin{lstlisting}[language=C++]
+#include "wayland_display.hh"
+
+#include "keys.hh"
+#include "idle-inhibit-unstable-v1-client-protocol.h"
+#include "keyboard-shortcuts-inhibit-unstable-v1-client-protocol.h"
+#include "xdg-shell-client-protocol.h"
+
+#include <linux/input-event-codes.h>
+#include <poll.h>
+#include <sys/mman.h>
+#include <sys/timerfd.h>
+#include <unistd.h>
+#include <wayland-cursor.h>
+#include <xkbcommon/xkbcommon.h>
+
+#include <chrono>
+#include <csignal>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+namespace {
+
+
+// Cursor: Wayland clients must provide their own pointer image on enter or
+// the cursor is undefined over their surfaces. libwayland-cursor (part of
+// the wayland package — a theme loader, not a toolkit) + wl_shm cover it.
+struct CursorState {
+    wl_shm*          shm           = nullptr;
+    wl_cursor_theme* theme         = nullptr;
+    wl_cursor*       arrow         = nullptr;
+    wl_surface*      surface       = nullptr;
+    uint32_t         enter_serial  = 0;
+    bool             load_attempted = false;
+    // Shapes beyond the arrow, resolved lazily from the same theme. Cursor
+    // names are not standardised across themes — X11's legacy names
+    // ("hand2", "xterm") and the freedesktop/CSS names ("pointer", "text")
+    // both appear in the wild, so each shape carries a candidate list and
+    // takes the first the theme actually has.
+    wl_cursor*       hand          = nullptr;
+    wl_cursor*       text          = nullptr;
+    bool             hand_attempted = false;
+    bool             text_attempted = false;
+};
+CursorState g_cursor;   // one seat/pointer per process is all we support
+
+// First of `names` the loaded theme knows, or null.
+wl_cursor* lookup_cursor(const char* const* names, int count)
+{
+    if (!g_cursor.theme) return nullptr;
+    for (int i = 0; i < count; ++i)
+        if (wl_cursor* c = wl_cursor_theme_get_cursor(g_cursor.theme, names[i]))
+            return c;
+    return nullptr;
+}
+
+// The theme cursor for `shape`, falling back to the arrow whenever a theme
+// lacks the name — a missing shape must never leave the pointer undefined.
+wl_cursor* cursor_for(WaylandDisplay::CursorShape shape)
+{
+    switch (shape) {
+    case WaylandDisplay::CursorShape::Hand:
+        if (!g_cursor.hand_attempted) {
+            g_cursor.hand_attempted = true;
+            static const char* kNames[] = { "pointer", "hand2", "hand1", "pointing_hand" };
+            g_cursor.hand = lookup_cursor(kNames, 4);
+        }
+        return g_cursor.hand ? g_cursor.hand : g_cursor.arrow;
+    case WaylandDisplay::CursorShape::Text:
+        if (!g_cursor.text_attempted) {
+            g_cursor.text_attempted = true;
+            static const char* kNames[] = { "text", "xterm", "ibeam" };
+            g_cursor.text = lookup_cursor(kNames, 3);
+        }
+        return g_cursor.text ? g_cursor.text : g_cursor.arrow;
+    case WaylandDisplay::CursorShape::Arrow:
+    default:
+        return g_cursor.arrow;
+    }
+}
+
+void show_cursor(wl_compositor* compositor, wl_pointer* pointer,
+                 WaylandDisplay::CursorShape shape)
+{
+    if (!g_cursor.load_attempted) {
+        g_cursor.load_attempted = true;
+        if (g_cursor.shm) {
+            const char* size_env = std::getenv("XCURSOR_SIZE");
+            int size = size_env ? std::atoi(size_env) : 0;
+            if (size <= 0) size = 24;
+            g_cursor.theme = wl_cursor_theme_load(std::getenv("XCURSOR_THEME"),
+                                                  size, g_cursor.shm);
+            if (g_cursor.theme) {
+                g_cursor.arrow = wl_cursor_theme_get_cursor(g_cursor.theme, "default");
+                if (!g_cursor.arrow)
+                    g_cursor.arrow = wl_cursor_theme_get_cursor(g_cursor.theme, "left_ptr");
+            }
+            if (g_cursor.arrow && !g_cursor.surface)
+                g_cursor.surface = wl_compositor_create_surface(compositor);
+        }
+    }
+    wl_cursor* cur = cursor_for(shape);
+    if (!cur || !g_cursor.surface || cur->image_count == 0)
+        return;
+    wl_cursor_image* img = cur->images[0];
+    wl_buffer* buf = wl_cursor_image_get_buffer(img);
+    if (!buf) return;
+    wl_pointer_set_cursor(pointer, g_cursor.enter_serial, g_cursor.surface,
+                          static_cast<int32_t>(img->hotspot_x),
+                          static_cast<int32_t>(img->hotspot_y));
+    wl_surface_attach(g_cursor.surface, buf, 0, 0);
+    wl_surface_damage(g_cursor.surface, 0, 0,
+                      static_cast<int32_t>(img->width),
+                      static_cast<int32_t>(img->height));
+    wl_surface_commit(g_cursor.surface);
+}
+
+// The inverse: a null cursor surface is Wayland's only "no pointer image"
+// state (there is no separate hide request) — the counterpart of Win32's
+// SetCursor(nullptr). Costs no theme load, so it works even if show_cursor's
+// wl_shm/theme lookup never succeeded.
+void hide_cursor(wl_pointer* pointer)
+{
+    wl_pointer_set_cursor(pointer, g_cursor.enter_serial, nullptr, 0, 0);
+}
+
+}  // namespace
+
+namespace {
+// Forward-declared: defined further down alongside the other listener
+// tables, but WaylandListeners' inline data_device_data_offer body (below)
+// needs the name visible already — an unrelated file-scope name isn't part
+// of the class's "complete-class" lookup the way a later class member is.
+extern const wl_data_offer_listener kDataOfferListener;
+}  // namespace
+
+// ── static listener thunks ──────────────────────────────────────────────────
+
+struct WaylandListeners {
+    // wl_pointer
+    static void pointer_enter(void* data, wl_pointer* p, uint32_t serial,
+                              wl_surface* s, wl_fixed_t x, wl_fixed_t y) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        g_cursor.enter_serial = serial;
+        if (d->cursor_hidden_.count(s)) hide_cursor(p);
+        else                            show_cursor(d->compositor_, p, d->shape_for(s));
+        d->pointer_enter(s, wl_fixed_to_double(x), wl_fixed_to_double(y));
+    }
+    static void pointer_leave(void* data, wl_pointer*, uint32_t, wl_surface* s) {
+        static_cast<WaylandDisplay*>(data)->pointer_leave(s);
+    }
+    static void pointer_motion(void* data, wl_pointer*, uint32_t,
+                               wl_fixed_t x, wl_fixed_t y) {
+        static_cast<WaylandDisplay*>(data)->pointer_motion(
+            wl_fixed_to_double(x), wl_fixed_to_double(y));
+    }
+    static void pointer_button(void* data, wl_pointer*, uint32_t serial, uint32_t,
+                               uint32_t button, uint32_t state) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        d->last_serial_ = serial;   // freshest serial for a click-driven copy
+        d->pointer_button(button, state == WL_POINTER_BUTTON_STATE_PRESSED);
+    }
+    static void pointer_axis(void* data, wl_pointer*, uint32_t,
+                             uint32_t axis, wl_fixed_t value) {
+        if (axis == WL_POINTER_AXIS_VERTICAL_SCROLL)
+            static_cast<WaylandDisplay*>(data)->pointer_axis(
+                wl_fixed_to_double(value));
+    }
+    static void pointer_frame(void*, wl_pointer*) {}
+    static void pointer_axis_source(void*, wl_pointer*, uint32_t) {}
+    static void pointer_axis_stop(void*, wl_pointer*, uint32_t, uint32_t) {}
+    static void pointer_axis_discrete(void*, wl_pointer*, uint32_t, int32_t) {}
+
+    // wl_keyboard
+    static void keyboard_keymap(void* data, wl_keyboard*, uint32_t format,
+                                int32_t fd, uint32_t size) {
+        if (format == WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1)
+            static_cast<WaylandDisplay*>(data)->keyboard_keymap(fd, size);
+        else
+            close(fd);
+    }
+    static void keyboard_enter(void* data, wl_keyboard*, uint32_t serial,
+                               wl_surface* s, wl_array*) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        d->last_serial_ = serial;
+        d->keyboard_enter(s);
+    }
+    static void keyboard_leave(void* data, wl_keyboard*, uint32_t, wl_surface* s) {
+        static_cast<WaylandDisplay*>(data)->keyboard_leave(s);
+    }
+    static void keyboard_key(void* data, wl_keyboard*, uint32_t serial, uint32_t,
+                             uint32_t key, uint32_t state) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        d->last_serial_ = serial;
+        d->keyboard_key(key, state == WL_KEYBOARD_KEY_STATE_PRESSED);
+    }
+    static void keyboard_modifiers(void* data, wl_keyboard*, uint32_t,
+                                   uint32_t depressed, uint32_t latched,
+                                   uint32_t locked, uint32_t group) {
+        static_cast<WaylandDisplay*>(data)->keyboard_modifiers(
+            depressed, latched, locked, group);
+    }
+    static void keyboard_repeat_info(void* data, wl_keyboard*,
+                                     int32_t rate, int32_t delay) {
+        static_cast<WaylandDisplay*>(data)->keyboard_repeat_info(rate, delay);
+    }
+
+    // wl_seat
+    static void seat_capabilities(void* data, wl_seat*, uint32_t caps) {
+        static_cast<WaylandDisplay*>(data)->update_seat_devices(caps);
+    }
+    static void seat_name(void*, wl_seat*, const char*) {}
+
+    // wl_output
+    static void output_geometry(void* data, wl_output* o, int32_t x, int32_t y,
+                                int32_t phys_w_mm, int32_t phys_h_mm, int32_t,
+                                const char*, const char*, int32_t) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        for (auto& out : d->outputs_)
+            if (out.output == o) {
+                out.x = x; out.y = y;
+                out.phys_mm_w = phys_w_mm;
+                out.phys_mm_h = phys_h_mm;
+            }
+    }
+    static void output_mode(void* data, wl_output* o, uint32_t flags,
+                            int32_t w, int32_t h, int32_t) {
+        if (!(flags & WL_OUTPUT_MODE_CURRENT)) return;
+        auto* d = static_cast<WaylandDisplay*>(data);
+        for (auto& out : d->outputs_)
+            if (out.output == o) { out.width = w; out.height = h; }
+    }
+    static void output_done(void*, wl_output*) {}
+    static void output_scale(void* data, wl_output* o, int32_t factor) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        for (auto& out : d->outputs_)
+            if (out.output == o) out.scale = factor;
+    }
+    static void output_name(void* data, wl_output* o, const char* name) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        for (auto& out : d->outputs_)
+            if (out.output == o) out.name = name;
+    }
+    static void output_description(void*, wl_output*, const char*) {}
+
+    // xdg_wm_base
+    static void wm_base_ping(void*, xdg_wm_base* wm, uint32_t serial) {
+        xdg_wm_base_pong(wm, serial);
+    }
+
+    // wl_registry (thunks so the private statics stay private)
+    static void registry_global(void* data, wl_registry* reg, uint32_t name,
+                                const char* iface, uint32_t version) {
+        WaylandDisplay::on_global(data, reg, name, iface, version);
+    }
+    static void registry_global_remove(void* data, wl_registry* reg, uint32_t name) {
+        WaylandDisplay::on_global_remove(data, reg, name);
+    }
+
+    // wl_data_source (clipboard selection we own)
+    static void data_source_target(void*, wl_data_source*, const char*) {}
+    static void data_source_send(void* data, wl_data_source*,
+                                 const char* /*mime*/, int32_t fd) {
+        // Another client is pasting: stream the selection text to its fd.
+        // SIGPIPE is ignored (see set_clipboard_text), so a reader that
+        // closes early surfaces as a write error, not a signal.
+        const std::string& s = static_cast<WaylandDisplay*>(data)->selection_text_;
+        size_t off = 0;
+        while (off < s.size()) {
+            ssize_t n = write(fd, s.data() + off, s.size() - off);
+            if (n <= 0) break;
+            off += static_cast<size_t>(n);
+        }
+        close(fd);
+    }
+    static void data_source_cancelled(void* data, wl_data_source* src) {
+        // Selection replaced by another client (or by us): drop our source.
+        auto* d = static_cast<WaylandDisplay*>(data);
+        if (d->selection_source_ == src) d->selection_source_ = nullptr;
+        wl_data_source_destroy(src);
+    }
+    static void data_source_dnd_drop_performed(void*, wl_data_source*) {}
+    static void data_source_dnd_finished(void*, wl_data_source*) {}
+    static void data_source_action(void*, wl_data_source*, uint32_t) {}
+
+    // wl_data_offer (an announced clipboard/DnD content — we only care about
+    // the clipboard/selection use, never drag-and-drop)
+    static void data_offer_offer(void* data, wl_data_offer* offer, const char* mime) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        if (d->pending_offer_ == offer &&
+            (std::strcmp(mime, "text/plain;charset=utf-8") == 0 ||
+             std::strcmp(mime, "text/plain") == 0))
+            d->pending_offer_is_text_ = true;
+    }
+    static void data_offer_source_actions(void*, wl_data_offer*, uint32_t) {}
+    static void data_offer_action(void*, wl_data_offer*, uint32_t) {}
+
+    // wl_data_device (the receiving half of the selection protocol)
+    static void data_device_data_offer(void* data, wl_data_device*, wl_data_offer* offer) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        d->pending_offer_ = offer;
+        d->pending_offer_is_text_ = false;
+        wl_data_offer_add_listener(offer, &kDataOfferListener, d);
+    }
+    static void data_device_selection(void* data, wl_data_device*, wl_data_offer* offer) {
+        auto* d = static_cast<WaylandDisplay*>(data);
+        if (d->selection_offer_ && d->selection_offer_ != offer)
+            wl_data_offer_destroy(d->selection_offer_);
+        if (offer == d->pending_offer_) {
+            d->selection_offer_ = offer;
+            d->selection_offer_is_text_ = d->pending_offer_is_text_;
+        } else {
+            // Not the offer we were just tracking (shouldn't normally
+            // happen) — still adopt it, just without known mime types.
+            d->selection_offer_ = offer;
+            d->selection_offer_is_text_ = false;
+        }
+        d->pending_offer_ = nullptr;
+        d->pending_offer_is_text_ = false;
+    }
+    static void data_device_enter(void*, wl_data_device*, uint32_t, wl_surface*,
+                                  wl_fixed_t, wl_fixed_t, wl_data_offer*) {}
+    static void data_device_leave(void*, wl_data_device*) {}
+    static void data_device_motion(void*, wl_data_device*, uint32_t,
+                                   wl_fixed_t, wl_fixed_t) {}
+    static void data_device_drop(void*, wl_data_device*) {}
+};
+
+namespace {
+
+const wl_pointer_listener kPointerListener = {
+    WaylandListeners::pointer_enter,
+    WaylandListeners::pointer_leave,
+    WaylandListeners::pointer_motion,
+    WaylandListeners::pointer_button,
+    WaylandListeners::pointer_axis,
+    WaylandListeners::pointer_frame,
+    WaylandListeners::pointer_axis_source,
+    WaylandListeners::pointer_axis_stop,
+    WaylandListeners::pointer_axis_discrete,
+};
+
+const wl_keyboard_listener kKeyboardListener = {
+    WaylandListeners::keyboard_keymap,
+    WaylandListeners::keyboard_enter,
+    WaylandListeners::keyboard_leave,
+    WaylandListeners::keyboard_key,
+    WaylandListeners::keyboard_modifiers,
+    WaylandListeners::keyboard_repeat_info,
+};
+
+const wl_seat_listener kSeatListener = {
+    WaylandListeners::seat_capabilities,
+    WaylandListeners::seat_name,
+};
+
+const wl_output_listener kOutputListener = {
+    WaylandListeners::output_geometry,
+    WaylandListeners::output_mode,
+    WaylandListeners::output_done,
+    WaylandListeners::output_scale,
+    WaylandListeners::output_name,
+    WaylandListeners::output_description,
+};
+
+const xdg_wm_base_listener kWmBaseListener = {
+    WaylandListeners::wm_base_ping,
+};
+
+const wl_data_source_listener kDataSourceListener = {
+    WaylandListeners::data_source_target,
+    WaylandListeners::data_source_send,
+    WaylandListeners::data_source_cancelled,
+    WaylandListeners::data_source_dnd_drop_performed,
+    WaylandListeners::data_source_dnd_finished,
+    WaylandListeners::data_source_action,
+};
+
+const wl_data_offer_listener kDataOfferListener = {
+    WaylandListeners::data_offer_offer,
+    WaylandListeners::data_offer_source_actions,
+    WaylandListeners::data_offer_action,
+};
+
+const wl_data_device_listener kDataDeviceListener = {
+    WaylandListeners::data_device_data_offer,
+    WaylandListeners::data_device_enter,
+    WaylandListeners::data_device_leave,
+    WaylandListeners::data_device_motion,
+    WaylandListeners::data_device_drop,
+    WaylandListeners::data_device_selection,
+};
+
+const wl_registry_listener kRegistryListener = {
+    WaylandListeners::registry_global,
+    WaylandListeners::registry_global_remove,
+};
+
+template <typename T>
+T* bind(wl_registry* reg, uint32_t name, const wl_interface* iface,
+        uint32_t version) {
+    return static_cast<T*>(wl_registry_bind(reg, name, iface, version));
+}
+
+uint32_t min_u32(uint32_t a, uint32_t b) { return a < b ? a : b; }
+
+}  // namespace
+
+// ── registry ────────────────────────────────────────────────────────────────
+
+void WaylandDisplay::on_global(void* data, wl_registry* reg, uint32_t name,
+                               const char* iface, uint32_t version)
+{
+    auto* d = static_cast<WaylandDisplay*>(data);
+    if (std::strcmp(iface, wl_compositor_interface.name) == 0) {
+        d->compositor_ = bind<wl_compositor>(reg, name, &wl_compositor_interface,
+                                             min_u32(version, 4));
+    } else if (std::strcmp(iface, xdg_wm_base_interface.name) == 0) {
+        d->wm_base_ = bind<xdg_wm_base>(reg, name, &xdg_wm_base_interface, 1);
+        xdg_wm_base_add_listener(d->wm_base_, &kWmBaseListener, d);
+    } else if (std::strcmp(iface, wl_seat_interface.name) == 0) {
+        if (!d->seat_) d->bind_seat(name, version);
+    } else if (std::strcmp(iface, wl_data_device_manager_interface.name) == 0) {
+        d->data_device_manager_ = bind<wl_data_device_manager>(
+            reg, name, &wl_data_device_manager_interface, min_u32(version, 3));
+        d->ensure_data_device();
+    } else if (std::strcmp(iface, zwp_idle_inhibit_manager_v1_interface.name) == 0) {
+        d->idle_inhibit_manager_ = bind<zwp_idle_inhibit_manager_v1>(
+            reg, name, &zwp_idle_inhibit_manager_v1_interface, 1);
+    } else if (std::strcmp(iface, zwp_keyboard_shortcuts_inhibit_manager_v1_interface.name) == 0) {
+        d->shortcuts_manager_ = bind<zwp_keyboard_shortcuts_inhibit_manager_v1>(
+            reg, name, &zwp_keyboard_shortcuts_inhibit_manager_v1_interface, 1);
+    } else if (std::strcmp(iface, wl_shm_interface.name) == 0) {
+        g_cursor.shm = bind<wl_shm>(reg, name, &wl_shm_interface, 1);
+    } else if (std::strcmp(iface, wl_output_interface.name) == 0) {
+        WaylandOutput out;
+        out.name_id = name;
+        out.output  = bind<wl_output>(reg, name, &wl_output_interface,
+                                      min_u32(version, 4));
+        d->outputs_.push_back(out);
+        wl_output_add_listener(d->outputs_.back().output, &kOutputListener, d);
+    }
+}
+
+void WaylandDisplay::on_global_remove(void* data, wl_registry*, uint32_t name)
+{
+    auto* d = static_cast<WaylandDisplay*>(data);
+    for (size_t i = 0; i < d->outputs_.size(); ++i) {
+        if (d->outputs_[i].name_id == name) {
+            wl_output_destroy(d->outputs_[i].output);
+            d->outputs_.erase(d->outputs_.begin() + i);
+            return;
+        }
+    }
+}
+
+void WaylandDisplay::bind_seat(uint32_t name, uint32_t version)
+{
+    // v5: complete pointer event set (frame/axis_*); v4 minimum gives
+    // keyboard repeat_info. Older compositors still work — the listener
+    // entries for events they never send just sit unused.
+    seat_ = bind<wl_seat>(registry_, name, &wl_seat_interface,
+                          min_u32(version, 5));
+    wl_seat_add_listener(seat_, &kSeatListener, this);
+    ensure_data_device();
+}
+
+void WaylandDisplay::update_seat_devices(uint32_t capabilities)
+{
+    bool want_pointer  = capabilities & WL_SEAT_CAPABILITY_POINTER;
+    bool want_keyboard = capabilities & WL_SEAT_CAPABILITY_KEYBOARD;
+
+    if (want_pointer && !pointer_) {
+        pointer_ = wl_seat_get_pointer(seat_);
+        wl_pointer_add_listener(pointer_, &kPointerListener, this);
+    } else if (!want_pointer && pointer_) {
+        wl_pointer_destroy(pointer_);
+        pointer_ = nullptr;
+    }
+
+    if (want_keyboard && !keyboard_) {
+        keyboard_ = wl_seat_get_keyboard(seat_);
+        wl_keyboard_add_listener(keyboard_, &kKeyboardListener, this);
+    } else if (!want_keyboard && keyboard_) {
+        disarm_repeat();
+        wl_keyboard_destroy(keyboard_);
+        keyboard_ = nullptr;
+    }
+}
+
+// ── lifecycle ───────────────────────────────────────────────────────────────
+
+WaylandDisplay::WaylandDisplay()
+{
+    display_ = wl_display_connect(nullptr);
+    if (!display_) {
+        std::fprintf(stderr, "[wayland] no compositor (WAYLAND_DISPLAY unset?)\n");
+        return;
+    }
+    registry_ = wl_display_get_registry(display_);
+    wl_registry_add_listener(registry_, &kRegistryListener, this);
+    // Two roundtrips: one to learn the globals, one so their own initial
+    // events (output modes, seat capabilities, keymap) arrive too.
+    wl_display_roundtrip(display_);
+    wl_display_roundtrip(display_);
+
+    if (!compositor_ || !wm_base_)
+        std::fprintf(stderr, "[wayland] compositor lacks wl_compositor/xdg_wm_base\n");
+
+    repeat_timer_fd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+
+    xkb_context_ = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
+}
+
+WaylandDisplay::~WaylandDisplay()
+{
+    disarm_repeat();
+    if (repeat_timer_fd_ >= 0) close(repeat_timer_fd_);
+    if (xkb_state_)   xkb_state_unref(xkb_state_);
+    if (xkb_keymap_)  xkb_keymap_unref(xkb_keymap_);
+    if (xkb_context_) xkb_context_unref(xkb_context_);
+    if (g_cursor.surface) { wl_surface_destroy(g_cursor.surface); g_cursor.surface = nullptr; }
+    if (g_cursor.theme)   { wl_cursor_theme_destroy(g_cursor.theme); g_cursor.theme = nullptr; }
+    g_cursor = CursorState{};
+    if (selection_source_)     wl_data_source_destroy(selection_source_);
+    if (selection_offer_)      wl_data_offer_destroy(selection_offer_);
+    if (pending_offer_ && pending_offer_ != selection_offer_)
+        wl_data_offer_destroy(pending_offer_);
+    if (data_device_)          wl_data_device_destroy(data_device_);
+    if (data_device_manager_)  wl_data_device_manager_destroy(data_device_manager_);
+    // Inhibitors before their manager — each is a child object of it.
+    for (auto& [surface, inh] : idle_inhibitors_) zwp_idle_inhibitor_v1_destroy(inh);
+    idle_inhibitors_.clear();
+    if (idle_inhibit_manager_) zwp_idle_inhibit_manager_v1_destroy(idle_inhibit_manager_);
+    for (auto& [surface, inh] : shortcuts_inhibitors_)
+        zwp_keyboard_shortcuts_inhibitor_v1_destroy(inh);
+    shortcuts_inhibitors_.clear();
+    if (shortcuts_manager_)
+        zwp_keyboard_shortcuts_inhibit_manager_v1_destroy(shortcuts_manager_);
+    if (pointer_)  wl_pointer_destroy(pointer_);
+    if (keyboard_) wl_keyboard_destroy(keyboard_);
+    if (seat_)     wl_seat_destroy(seat_);
+    for (auto& out : outputs_) wl_output_destroy(out.output);
+    if (wm_base_)    xdg_wm_base_destroy(wm_base_);
+    if (compositor_) wl_compositor_destroy(compositor_);
+    if (registry_)   wl_registry_destroy(registry_);
+    if (display_)    wl_display_disconnect(display_);
+}
+
+const WaylandOutput* WaylandDisplay::find_output(wl_output* o) const
+{
+    for (const auto& out : outputs_)
+        if (out.output == o) return &out;
+    return nullptr;
+}
+
+void WaylandDisplay::set_sink(wl_surface* surface, InputSink* sink)
+{
+    if (sink) sinks_[surface] = sink;
+    else      sinks_.erase(surface);
+}
+
+void WaylandDisplay::set_cursor_hidden(wl_surface* surface, bool hidden)
+{
+    if (!surface) return;
+    if (hidden) cursor_hidden_.insert(surface);
+    else        cursor_hidden_.erase(surface);
+    // If the pointer is already inside that surface its enter event has long
+    // since fired, so nothing would apply the new policy on its own — do it
+    // now. g_cursor.enter_serial is that latest enter's serial, which is
+    // exactly what wl_pointer.set_cursor wants.
+    if (pointer_ && pointer_focus_ == surface) {
+        if (hidden) hide_cursor(pointer_);
+        else        show_cursor(compositor_, pointer_, shape_for(surface));
+    }
+}
+
+void WaylandDisplay::set_idle_inhibited(wl_surface* surface, bool inhibited)
+{
+    if (!surface || !idle_inhibit_manager_) return;
+    auto it = idle_inhibitors_.find(surface);
+    if (inhibited) {
+        if (it != idle_inhibitors_.end()) return;               // already held
+        if (auto* inh = zwp_idle_inhibit_manager_v1_create_inhibitor(
+                            idle_inhibit_manager_, surface))
+            idle_inhibitors_[surface] = inh;
+    } else if (it != idle_inhibitors_.end()) {
+        // Destroying the object IS the release — the protocol has no
+        // "uninhibit" request.
+        zwp_idle_inhibitor_v1_destroy(it->second);
+        idle_inhibitors_.erase(it);
+    }
+}
+
+namespace {
+void shortcuts_active(void*, zwp_keyboard_shortcuts_inhibitor_v1*)
+{ std::fprintf(stderr, "[wayland] shortcuts inhibitor ACTIVE (compositor shortcuts off)\n"); }
+void shortcuts_inactive(void*, zwp_keyboard_shortcuts_inhibitor_v1*)
+{ std::fprintf(stderr, "[wayland] shortcuts inhibitor inactive (compositor shortcuts restored)\n"); }
+const zwp_keyboard_shortcuts_inhibitor_v1_listener kShortcutsListener = {
+    shortcuts_active, shortcuts_inactive };
+}  // namespace
+
+void WaylandDisplay::set_shortcuts_inhibited(wl_surface* surface, bool inhibited)
+{
+    if (!surface || !shortcuts_manager_ || !seat_) return;
+    auto it = shortcuts_inhibitors_.find(surface);
+    if (inhibited) {
+        if (it != shortcuts_inhibitors_.end()) return;           // already held
+        if (auto* inh = zwp_keyboard_shortcuts_inhibit_manager_v1_inhibit_shortcuts(
+                            shortcuts_manager_, surface, seat_)) {
+            zwp_keyboard_shortcuts_inhibitor_v1_add_listener(inh, &kShortcutsListener, this);
+            shortcuts_inhibitors_[surface] = inh;
+        }
+    } else if (it != shortcuts_inhibitors_.end()) {
+        zwp_keyboard_shortcuts_inhibitor_v1_destroy(it->second);   // destroy IS release
+        shortcuts_inhibitors_.erase(it);
+    }
+}
+
+WaylandDisplay::CursorShape WaylandDisplay::shape_for(wl_surface* surface) const
+{
+    auto it = cursor_shape_.find(surface);
+    return it == cursor_shape_.end() ? CursorShape::Arrow : it->second;
+}
+
+void WaylandDisplay::set_cursor_shape(wl_surface* surface, CursorShape shape)
+{
+    if (!surface) return;
+    // Arrow is the default, so it is stored as absence — that keeps the map
+    // empty for the common case and makes shape_for()'s fallback the only
+    // place the default is spelled out.
+    if (shape == CursorShape::Arrow) {
+        if (cursor_shape_.erase(surface) == 0) return;   // already the default
+    } else {
+        auto it = cursor_shape_.find(surface);
+        if (it != cursor_shape_.end() && it->second == shape) return;  // unchanged
+        cursor_shape_[surface] = shape;
+    }
+    // Same reasoning as set_cursor_hidden: if the pointer is already inside,
+    // its enter event is long past and nothing else would apply this. Hidden
+    // wins — a surface that asked for no pointer keeps none.
+    if (pointer_ && pointer_focus_ == surface && !cursor_hidden_.count(surface))
+        show_cursor(compositor_, pointer_, shape);
+}
+
+InputSink* WaylandDisplay::sink_for(wl_surface* surface) const
+{
+    auto it = sinks_.find(surface);
+    return it == sinks_.end() ? nullptr : it->second;
+}
+
+void WaylandDisplay::ensure_data_device()
+{
+    if (data_device_ || !data_device_manager_ || !seat_) return;
+    data_device_ = wl_data_device_manager_get_data_device(data_device_manager_, seat_);
+    wl_data_device_add_listener(data_device_, &kDataDeviceListener, this);
+}
+
+void WaylandDisplay::set_clipboard_text(const std::string& utf8)
+{
+    if (!data_device_manager_ || !seat_) return;   // compositor lacks the protocol
+
+    // A paste request streams the text to a pipe; a reader that closes early
+    // would otherwise SIGPIPE us. Ignore it once (benign for a GUI app).
+    static bool sigpipe_ignored = false;
+    if (!sigpipe_ignored) { std::signal(SIGPIPE, SIG_IGN); sigpipe_ignored = true; }
+
+    ensure_data_device();
+
+    // Replace any source we already own.
+    if (selection_source_) {
+        wl_data_source_destroy(selection_source_);
+        selection_source_ = nullptr;
+    }
+
+    selection_text_   = utf8;
+    selection_source_ = wl_data_device_manager_create_data_source(data_device_manager_);
+    wl_data_source_add_listener(selection_source_, &kDataSourceListener, this);
+    wl_data_source_offer(selection_source_, "text/plain;charset=utf-8");
+    wl_data_source_offer(selection_source_, "text/plain");
+    wl_data_device_set_selection(data_device_, selection_source_, last_serial_);
+    if (display_) wl_display_flush(display_);
+}
+
+std::string WaylandDisplay::get_clipboard_text()
+{
+    if (!selection_offer_ || !selection_offer_is_text_) return "";
+
+    int fds[2];
+    if (pipe(fds) != 0) return "";
+
+    wl_data_offer_receive(selection_offer_, "text/plain;charset=utf-8", fds[1]);
+    close(fds[1]);
+    if (display_) wl_display_flush(display_);
+
+    // The offering client writes straight into the pipe (no further
+    // round-trip needed) — read with a bounded total timeout so a client
+    // that never responds can't hang the caller indefinitely.
+    std::string out;
+    char buf[4096];
+    auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1000);
+    for (;;) {
+        auto left = deadline - std::chrono::steady_clock::now();
+        int left_ms = (int)std::chrono::duration_cast<std::chrono::milliseconds>(left).count();
+        if (left_ms <= 0) break;
+        pollfd pfd{fds[0], POLLIN, 0};
+        int n = poll(&pfd, 1, left_ms);
+        if (n <= 0) break;   // timeout or error
+        ssize_t r = read(fds[0], buf, sizeof buf);
+        if (r <= 0) break;   // EOF or error
+        out.append(buf, (size_t)r);
+    }
+    close(fds[0]);
+    return out;
+}
+
+// ── the pump ────────────────────────────────────────────────────────────────
+
+bool WaylandDisplay::dispatch(int timeout_ms, int extra_fd)
+{
+    if (!display_) return false;
+
+    while (wl_display_prepare_read(display_) != 0)
+        wl_display_dispatch_pending(display_);
+    wl_display_flush(display_);
+
+    pollfd fds[4];
+    fds[0] = { wl_display_get_fd(display_), POLLIN, 0 };
+    fds[1] = { waker_.fd(),                 POLLIN, 0 };
+    fds[2] = { repeat_timer_fd_,            POLLIN, 0 };
+    nfds_t count = 3;
+    if (extra_fd >= 0) {
+        fds[3] = { extra_fd, POLLIN, 0 };
+        count = 4;
+    }
+    int n = poll(fds, count, timeout_ms);
+
+    if (n > 0 && (fds[0].revents & POLLIN))
+        wl_display_read_events(display_);
+    else
+        wl_display_cancel_read(display_);
+
+    wl_display_dispatch_pending(display_);
+
+    if (n > 0 && (fds[1].revents & POLLIN))
+        waker_.drain();
+
+    if (n > 0 && (fds[2].revents & POLLIN)) {
+        uint64_t expirations = 0;
+        if (read(repeat_timer_fd_, &expirations, sizeof expirations) == sizeof expirations)
+            fire_repeat(expirations);
+    }
+
+    return wl_display_get_error(display_) == 0;
+}
+
+void WaylandDisplay::roundtrip()
+{
+    if (display_) wl_display_roundtrip(display_);
+}
+
+// Pixels per inch, from the mode size and the physical millimetres. Both come
+// from wl_output and neither is a preference, which is the point: a UI that
+// wants a margin to be the same SIZE on a phone and a monitor cannot get there
+// from pixels or from a compositor scale factor.
+//
+// Returns 0 when no output reported a physical size. That is a real answer and
+// not a failure — a nested or headless compositor has nothing to report — and
+// the caller has to have a fallback either way.
+float WaylandDisplay::primaryDpi() const {
+    for (const auto& o : outputs_) {
+        if (o.phys_mm_w <= 0 || o.width <= 0) continue;
+        return (float)o.width * 25.4f / (float)o.phys_mm_w;
+    }
+    return 0.0f;
+}
+\end{lstlisting}
+\subsection*{wayland\_host.cc}
+\begin{lstlisting}[language=C++]
+// Linux Host implementation — real Wayland window/surface/input via
+// framework/vk_canvas/platform/linux (WaylandDisplay/WaylandWindow), no
+// stubbing. See ../host.hh's class comment for what genuinely has no
+// Wayland equivalent (edge-snap, cross-monitor re-fit) vs what does
+// (Complete mode's fullscreen, via xdg_toplevel's set_fullscreen()).
+#include "host.hh"
+#include "file_byte_reader.hh"
+#include "app_paths.hh"
+#include "wayland_platform.hh"
+#include "wayland_display.hh"
+#include "wayland_window.hh"
+#include "keys.hh"      // vk_canvas: the portable key:: space
+#include "renderer.hh"
+
+#include <sys/timerfd.h>
+#include <sys/wait.h>   // waitpid, for openUrl()'s forked xdg-open
+#include <unistd.h>
+#include <climits>
+#include <csignal>
+#include <cstdio>
+#include <cstring>
+#include <cmath>
+#include <chrono>
+#include <algorithm>
+#include <mutex>
+#include <utility>
+#include <vector>
+
+namespace {
+// Default surface size, used until the compositor's first configure lands and
+// as the primaryMonitor() fallback when no output has been advertised yet
+// (Wayland has no "work area" concept — see host.hh).
+constexpr int kDefaultW = 1200;
+constexpr int kDefaultH = 700;
+}
+
+class LinuxHost : public Host, public InputSink {
+public:
+    // The Wayland connection (and its output/monitor list) is established
+    // here, not in init(), so primaryMonitor() can be answered before any
+    // window exists — the same way Windows' MonitorFromPoint can.
+    LinuxHost() : display_(std::make_unique<WaylandDisplay>()) {}
+
+    ~LinuxHost() override {
+        if (seekTimerFd_ >= 0) ::close(seekTimerFd_);
+    }
+
+    std::string exeDir() const override { return app_paths::exeDir(); }
+
+    void setWindowOptions(const WindowOptions& options) override { windowOptions_ = options; }
+
+    void setFullscreen(bool on) override {
+        if (!window_) return;
+        if (on) {
+            window_->set_fullscreen(find_output(outputName_));
+        } else {
+            window_->unset_fullscreen();
+        }
+    }
+
+    bool init(AppView* owner) override {
+        owner_ = owner;
+        if (!display_->valid()) {
+            fprintf(stderr, "[LinuxHost] Failed to connect to Wayland display\n");
+            return false;
+        }
+
+        // The size the app asked for, defaulting to the historical 1200x700.
+        // Wayland has no "set my size" call: the constructor's first buffer is
+        // the request, and the compositor may answer with its own tile.
+        const uint32_t width = static_cast<uint32_t>(std::max(1, windowOptions_.width));
+        const uint32_t height = static_cast<uint32_t>(std::max(1, windowOptions_.height));
+        window_ = std::make_unique<WaylandWindow>(*display_, APP_SHELL_WINDOW_TITLE,
+                                                   APP_SHELL_APP_ID, width, height);
+        if (!window_->valid()) {
+            fprintf(stderr, "[LinuxHost] Failed to create Wayland window\n");
+            return false;
+        }
+        display_->set_sink(window_->surface(), this);
+
+        surfaceProvider_ = std::make_unique<WaylandSurfaceProvider>(*display_, *window_);
+
+        // Fullscreen only when asked for. The compositor answers with a
+        // configure asynchronously (unlike Windows' synchronous SetWindowPos),
+        // and pump() calls onHostResized() once that resize actually lands.
+        outputName_ = windowOptions_.output;
+        if (windowOptions_.fullscreen) {
+            window_->set_fullscreen(find_output(outputName_));
+        }
+
+        seekTimerFd_ = timerfd_create(CLOCK_MONOTONIC, TFD_NONBLOCK | TFD_CLOEXEC);
+        return true;
+    }
+
+    SurfaceProvider& surfaceProvider() override { return *surfaceProvider_; }
+    AssetReader&     assetReader()     override { return assets_; }
+    // fonts/ is a plain directory next to the executable here, so the trivial
+    // filesystem reader is the whole implementation. Android is where this
+    // and assetReader() stop being interchangeable — see host.hh.
+    AssetReader&     dataReader()      override { return dataReader_; }
+
+    void* secondaryWindowHandle() override { return display_.get(); }
+
+    void showWindow() override {
+        // Wayland windows are visible once the first frame commits — there
+        // is no separate "make visible" call the way Windows' ShowWindow is.
+    }
+
+    float displayDpi() const override {
+        return display_ ? display_->primaryDpi() : 0.0f;
+    }
+
+    MonitorInfo primaryMonitor() const override {
+        MonitorInfo mi{};
+        const auto& outputs = display_->outputs();
+        if (!outputs.empty()) {
+            // Wayland has no "primary" output concept; index 0 by
+            // convention (see WaylandDisplay's own doc comment).
+            const auto& o = outputs[0];
+            mi.bounds = { o.x, o.y, o.x + o.width, o.y + o.height };
+        } else {
+            mi.bounds = { 0, 0, kDefaultW, kDefaultH };
+        }
+        mi.workArea = mi.bounds;  // no work-area concept on Wayland
+        return mi;
+    }
+
+    void adaptToCurrentMonitor() override {
+        // No-op: Wayland clients cannot query "which monitor am I nearest"
+        // or reposition themselves — see host.hh's class comment.
+    }
+
+    void snapToEdge(SnapEdge) override {
+        // No-op: Wayland clients cannot set their own window position.
+    }
+
+    void registerHotkey(int id, int keyCode) override {
+        hotkeys_.emplace_back(id, keyCode);
+    }
+
+    void invalidate() override { requestFrame(); }
+
+    // The FrameWaker seam: the display's eventfd is polled by dispatch(), so a
+    // write from any thread ends a pump() that is blocking with no timeout.
+    void wakeLoop() override { if (display_) display_->waker().wake(); }
+
+    void setCursor(CursorShape shape) override {
+        if (!window_) return;
+        // Two enums on purpose: host.hh's is the portable one, WaylandDisplay's
+        // belongs to the backend. This is the only place they meet.
+        using WlShape = WaylandDisplay::CursorShape;
+        // Hidden is a per-surface POLICY in vk_canvas (set_cursor_hidden), not
+        // a shape — and it wins over any later set_cursor_shape (see
+        // wayland_display.cc), so every visible shape must clear it first.
+        // Matches ArtWindow's own one-time registration for its window.
+        if (shape == CursorShape::Hidden) {
+            display_->set_cursor_hidden(window_->surface(), true);
+            return;
+        }
+        display_->set_cursor_hidden(window_->surface(), false);
+        WlShape want = WlShape::Arrow;
+        switch (shape) {
+        case CursorShape::Hand: want = WlShape::Hand; break;
+        case CursorShape::Text: want = WlShape::Text; break;
+        case CursorShape::Arrow: break;
+        case CursorShape::Hidden: break;   // handled above
+        }
+        display_->set_cursor_shape(window_->surface(), want);
+    }
+
+    void setKeepAwake(bool on) override {
+        if (!window_) return;
+        display_->set_idle_inhibited(window_->surface(), on);
+    }
+
+    void setShortcutsGrab(bool on) override {
+        if (!window_) return;
+        display_->set_shortcuts_inhibited(window_->surface(), on);
+    }
+
+    void postAppEvent(int id, intptr_t p1, intptr_t p2) override {
+        {
+            std::lock_guard<std::mutex> lk(eventsMu_);
+            events_.push_back({id, p1, p2});
+        }
+        // A post is a reason to draw too (new data), and the wake ends the wait.
+        requestFrame();
+    }
+
+    void startTimer(int id, int intervalMs) override {
+        // One timer fd, so the id is remembered rather than honoured: whatever
+        // the app armed is what fires. A second timer would need a fd map here.
+        timerId_ = id;
+        itimerspec spec{};
+        spec.it_value.tv_sec  = intervalMs / 1000;
+        spec.it_value.tv_nsec = (intervalMs % 1000) * 1000000L;
+        spec.it_interval = spec.it_value;
+        timerfd_settime(seekTimerFd_, 0, &spec, nullptr);
+    }
+
+    void stopTimer(int) override {
+        itimerspec spec{};
+        timerfd_settime(seekTimerFd_, 0, &spec, nullptr);
+    }
+
+    void pump(bool haveWork) override {
+        if (window_->closed()) { owner_->shutdown(); quit_ = true; return; }
+
+        // Idle means asleep: with nothing to draw, poll() has NO timeout and
+        // the process is woken only by the compositor (input, configure,
+        // close), the key-repeat timerfd, the app's timerfd, or the waker
+        // eventfd (postAppEvent / requestFrame). The timerfd is in the poll so
+        // a 16 ms app timer is noticed on time rather than at a timeout.
+        if (!display_->dispatch(haveWork ? 0 : -1, seekTimerFd_)) {
+            owner_->shutdown();
+            quit_ = true;
+            return;
+        }
+        // The close request arrives as a Wayland event, which is what woke us.
+        if (window_->closed()) { owner_->shutdown(); quit_ = true; return; }
+
+        if (window_->take_resized()) {
+            owner_->onHostResized();
+            markFrameWanted();
+        }
+
+        // Drain the app timerfd (armed by startTimer()). A tick is the app
+        // asking to be run, so it also owes a frame.
+        uint64_t expirations = 0;
+        if (read(seekTimerFd_, &expirations, sizeof(expirations)) > 0) {
+            owner_->onTimer(timerId_);
+            markFrameWanted();
+        }
+
+        // Drain cross-thread app events posted via postAppEvent(). Keep the
+        // buffer as a member: a local vector swap destroyed its capacity every
+        // pump, so a producer posting events reallocated on the next frame.
+        {
+            std::lock_guard<std::mutex> lk(eventsMu_);
+            pendingEvents_.swap(events_);
+        }
+        for (auto& e : pendingEvents_) dispatchAppEvent(e);
+        pendingEvents_.clear();
+    }
+
+    bool quitRequested() const override { return quit_; }
+
+    void showErrorMessage(const std::string& title, const std::string& msg) override {
+        fprintf(stderr, "[%s] %s\n", title.c_str(), msg.c_str());
+    }
+
+    // ── Platform services (see host.hh) ─────────────────────────────────────
+
+    // The selection round trip lives in WaylandDisplay, which owns the
+    // wl_data_device this needs; there is nothing left to do here but forward.
+    void setClipboardText(const std::string& utf8) override {
+        display_->set_clipboard_text(utf8);
+    }
+    std::string getClipboardText() override {
+        return display_->get_clipboard_text();
+    }
+
+    bool openUrl(const std::string& url) override {
+        // Validate BEFORE anything reaches exec. This runs with the user's
+        // environment, so a string that is not plainly an http(s) URL must
+        // never get the chance to look like a flag or a second argument to
+        // xdg-open. Rejecting is safe; guessing is not.
+        if (url.find("://") == std::string::npos) return false;
+        if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0) return false;
+
+        pid_t pid = fork();
+        if (pid < 0) return false;
+        if (pid == 0) {
+            execlp("xdg-open", "xdg-open", url.c_str(), (char*)nullptr);
+            _exit(127);
+        }
+        // Reap it: xdg-open returns as soon as it has handed the URL off, so
+        // this does not wait for a browser. Not reaping would leave a zombie
+        // for every link the user ever opens.
+        int status = 0;
+        waitpid(pid, &status, 0);
+        return true;
+    }
+
+    // Not implemented, and it says so by calling back with "" rather than
+    // doing nothing: a caller that never hears back cannot tell a cancelled
+    // picker from a missing one, and would wait forever for an answer.
+    //
+    // A real one means xdg-desktop-portal (org.freedesktop.portal.FileChooser)
+    // over D-Bus, which is the only way a sandboxed Wayland client can show a
+    // file dialog at all — a dependency worth adding deliberately, not as a
+    // side effect of this commit.
+    void pickDirectory(std::function<void(const std::string&)> cb) override {
+        if (cb) cb("");
+    }
+
+    // ── InputSink (framework/vk_canvas/core/input.hh) ──────────────────────
+    void onPointer(const PointerEvent& e) override {
+        markFrameWanted();
+        switch (e.action) {
+        case PointerAction::Move:
+            owner_->onMouseMove((int)e.x, (int)e.y);
+            break;
+        case PointerAction::Down:
+            if (e.button == 0) {
+                // Synthesize double-click (Wayland/InputSink has no native
+                // dblclk event, unlike Win32's WM_LBUTTONDBLCLK) — same
+                // ~400ms/small-radius heuristic most toolkits use.
+                using Clock = std::chrono::steady_clock;
+                auto now = Clock::now();
+                bool isDouble = lastDownValid_ &&
+                    std::chrono::duration_cast<std::chrono::milliseconds>(now - lastDownTime_).count() < 400 &&
+                    std::abs((int)e.x - lastDownX_) < 4 && std::abs((int)e.y - lastDownY_) < 4;
+                lastDownTime_ = now;
+                lastDownX_ = (int)e.x; lastDownY_ = (int)e.y;
+                lastDownValid_ = true;
+                dragStartX_ = (int)e.x; dragStartY_ = (int)e.y;
+                dragValid_  = true;
+                if (isDouble) {
+                    owner_->onLButtonDblClk((int)e.x, (int)e.y);
+                    lastDownValid_ = false;  // don't chain a third click into another dblclk
+                } else {
+                    owner_->onLButtonDown((int)e.x, (int)e.y);
+                }
+            } else if (e.button == 3) {
+                owner_->onNavBack();      // the mouse's back button — see input.hh
+            } else if (e.button == 4) {
+                owner_->onNavForward();
+            }
+            break;
+        case PointerAction::Up:
+            // The plain release goes out FIRST, and unconditionally: an
+            // immediate-mode app needs the up edge even for a tap that never
+            // moved, and even when the drag bookkeeping below decides the
+            // stroke meant nothing.
+            if (e.button == 0)
+                owner_->onLButtonUp((int)e.x, (int)e.y);
+            // A drag that has ended. The 4 px is only "the pointer actually
+            // moved" — whether the stroke was long enough to MEAN anything is
+            // the app's question, not this file's (PlayerWindow::onDragEnd).
+            if (e.button == 0 && dragValid_) {
+                const int dx = (int)e.x - dragStartX_, dy = (int)e.y - dragStartY_;
+                dragValid_ = false;
+                if (std::abs(dx) > 4 || std::abs(dy) > 4)
+                    owner_->onDragEnd(dx, dy);
+            }
+            break;
+        case PointerAction::Leave:
+            owner_->onMouseLeave();
+            break;
+        default:
+            break;
+        }
+    }
+
+    void onWheel(const WheelEvent& e) override {
+        markFrameWanted();
+        // WHEEL_DELTA (120) is the Win32 convention onMouseWheel's callers
+        // already assume (see the old WM_MOUSEWHEEL path) — scale Wayland's
+        // continuous axis value into the same units so onMouseWheel's
+        // existing scroll-step math behaves identically on both platforms.
+        owner_->onMouseWheel((int)e.x, (int)e.y, (int)(e.deltaY * 120.0f));
+    }
+
+    void onKey(const KeyEvent& e) override {
+        markFrameWanted();
+        if (e.keyCode == key::Alt) { altHeld_ = e.down; return; }
+        if (!e.down) { owner_->onKeyUpPortable(e.keyCode); return; }
+
+        // Alt+<key>: Windows delivers these as system-wide RegisterHotKey
+        // WM_HOTKEY messages; Wayland has no cross-compositor equivalent, so
+        // this is a focused-window-only check against whatever the app
+        // registered — a deliberate, documented narrowing (see host.hh), not a
+        // silent drop. The table is the APP's; this file knows no key by name.
+        if (altHeld_) {
+            for (const auto& hk : hotkeys_) {
+                if (hk.second != e.keyCode) continue;
+                owner_->onHotkey(hk.first);
+                return;
+            }
+        }
+        owner_->onKeyDownPortable(e.keyCode);
+    }
+
+    void onChar(const CharEvent& e) override {
+        markFrameWanted();
+        owner_->onCharPortable(e.codepoint);
+    }
+
+private:
+    wl_output* find_output(const std::string& name) {
+        if (name.empty() || !display_) return nullptr;
+        for (const WaylandOutput& output : display_->outputs()) {
+            if (output.name == name && output.output != nullptr) return output.output;
+        }
+        fprintf(stderr, "[LinuxHost] output \"%s\" not found; compositor chooses\n",
+                name.c_str());
+        return nullptr;
+    }
+
+    struct Event { int id; intptr_t p1, p2; };
+
+    int timerId_ = 0;
+
+    // (app hotkey id, key) pairs, Alt implied. A vector because there are seven.
+    std::vector<std::pair<int,int>> hotkeys_;
+
+    void dispatchAppEvent(const Event& e) { owner_->onAppEvent(e.id, e.p1, e.p2); }
+
+    AppView* owner_ = nullptr;
+    WindowOptions windowOptions_;
+    std::unique_ptr<WaylandDisplay> display_;
+    std::unique_ptr<WaylandWindow> window_;
+    std::string outputName_;
+    std::unique_ptr<WaylandSurfaceProvider> surfaceProvider_;
+    FileAssetReader assets_;
+    FileByteReader  dataReader_;
+    bool quit_ = false;
+    bool altHeld_ = false;
+    int seekTimerFd_ = -1;
+
+    std::mutex eventsMu_;
+    std::vector<Event> events_;
+    std::vector<Event> pendingEvents_;   // reused by pump()
+
+    bool lastDownValid_ = false;
+    std::chrono::steady_clock::time_point lastDownTime_;
+    int lastDownX_ = 0, lastDownY_ = 0;
+    // Where the button went down, for onDragEnd(). Separate from lastDown*_
+    // above: those belong to the double-click heuristic and are cleared by it,
+    // and a drag must not be cancelled by a preceding double-click.
+    int  dragStartX_ = 0, dragStartY_ = 0;
+    bool dragValid_  = false;
+};
+
+std::unique_ptr<Host> make_host() {
+    return std::make_unique<LinuxHost>();
+}
+
+// ── Linux bootstrap (was main.cpp's WinMain) ────────────────────────────────
+#include "app_main.hh"  // app_shell_main(), which the APP defines
+
+namespace {
+
+// No minidump equivalent on Linux — flush/close the log before re-raising so
+// at least the log's last lines survive a crash, then let the default
+// handler produce a core dump (or terminate) exactly as it would have
+// otherwise. A real crash-report pipeline (core_pattern helper, etc.) is a
+// documented gap, not attempted here.
+void crashHandler(int sig) {
+    fprintf(stderr, "[Crash][ERROR] Unhandled signal %d\n", sig);
+    fflush(stdout);
+    fflush(stderr);
+    fclose(stdout);
+    fclose(stderr);
+    signal(sig, SIG_DFL);
+    raise(sig);
+}
+
+int g_saved_stdout = -1;
+int g_saved_stderr = -1;
+
+void openLogFile() {
+    // Only when there is no terminal to print to.
+    //
+    // A log file is the right answer for a program launched from a desktop
+    // icon, where stdout goes nowhere and a diagnostic that is not written down
+    // is lost. It is the WRONG answer when someone ran the binary in a shell:
+    // they are looking at the terminal, and silently redirecting means every
+    // message they asked for lands in a file they were not told about. Measured
+    // the obvious way — `streamer_gui --selftest` printed nothing at all.
+    //
+    // isatty() answers exactly the question that distinguishes the two, and it
+    // stays right under a pipe or a redirect, where the caller has already said
+    // where output should go.
+    if (isatty(fileno(stdout))) return;
+    g_saved_stdout = dup(fileno(stdout));
+    g_saved_stderr = dup(fileno(stderr));
+    // app_paths::stateDir() (not the exe's own directory) so a read-only
+    // install still gets a log — see app_paths.hh. Identical to the old path
+    // unless MATRIX_STATE_HOME was defined at build time. This is the FIRST
+    // thing main() does, which is why stateDir() has to be safe to call before
+    // anything else exists: it creates the directory itself and falls back to
+    // the exe's directory rather than failing.
+    std::string logPath = app_paths::stateDir() + APP_SHELL_LOG_NAME ".log";
+    freopen(logPath.c_str(), "w", stdout);
+    // stderr must share stdout's DESCRIPTOR, not merely its path. Opening the
+    // file twice gives the two streams independent offsets: stdout starts at 0
+    // and grows, walking straight over everything stderr appended at EOF. The
+    // whole audio engine logs to stderr — [AlsaSink], [JackSink], every
+    // snd_strerror string — so a log that looked complete was silently missing
+    // exactly the lines that explain a backend failure. That is why a crash
+    // switching JACK -> ALSA left "not even a message".
+    dup2(fileno(stdout), fileno(stderr));
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+}
+
+} // namespace
+
+void app_shell_restore_console() {
+    if (g_saved_stdout >= 0) {
+        dup2(g_saved_stdout, fileno(stdout));
+        close(g_saved_stdout);
+        g_saved_stdout = -1;
+    }
+    if (g_saved_stderr >= 0) {
+        dup2(g_saved_stderr, fileno(stderr));
+        close(g_saved_stderr);
+        g_saved_stderr = -1;
+    }
+}
+
+int main(int argc, char** argv) {
+    openLogFile();
+    signal(SIGSEGV, crashHandler);
+    signal(SIGABRT, crashHandler);
+
+    return app_shell_main(argc, argv);
+}
+\end{lstlisting}
+\end{document}

@@ -1,0 +1,1526 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize,breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false}
+\newcommand{\code}[1]{\texttt{#1}}
+\title{Recipe: Vulkan canvas on Windows (Win32)}\author{doc\_VkCanvasLbLaw}\date{2026-12-26}
+\begin{document}\maketitle
+
+\section{What this recipe is and why it is not a repository}
+\code{src\_VkCanvasLbLaw} is the essential Vulkan canvas engine: it contains no window, input or surface code of any operating system. Everything an operating system must provide is the glue described here, written once as a recipe (what to implement, the exact calls, their order, working code), with a runnable copy in \code{test\_VkCanvasLbLaw/glue/windows} and a working copy in the platform repository of each application. The old repository \code{src\_windows\_VkCanvasLbLaw} is a delete candidate (see \code{doc\_Minervarr/ROADMAP.tex}); its code is preserved here and in \code{test\_}.
+
+\section{The contract the glue must satisfy}
+All of it is in \code{gpu/platform.hh} of the essential repository, which is Vulkan-free; the handles cross the seam as opaque values (\code{VceInstance} is a \code{VkInstance}, \code{VceSurface} a \code{VkSurfaceKHR}; \code{renderer\_vk.hh} offers \code{toVk}, \code{fromVk}, \code{toVkSurface}).
+\begin{itemize}[nosep]
+\item \code{AssetReader::read(path, out)}: read a bundled asset by relative path (for example \code{shaders/tiling.spv}).
+\item \code{SurfaceProvider}: \code{instance\_extensions()} (queried BEFORE \code{vkCreateInstance}), \code{create(instance)} (may be called again after the window is recreated), \code{extent()} (current drawable size in pixels).
+\item \code{FrameWaker::wake()}: wake the render loop from another thread.
+\item The input events: the glue translates native events into the engine's \code{InputSink} (\code{input/input.hh}, key codes in \code{input/keys.hh}).
+\item On top of that, applications that use \code{app\_shell} also implement its \code{Host} (\code{app\_shell/host.hh}); the working copy is the \code{app\_shell\_win32} target of the glue (the file \code{host/win32\_host.cc}).
+\end{itemize}
+
+\section{How an application embeds it (CMake)}
+\begin{lstlisting}
+add_subdirectory(<src_VkCanvasLbLaw> ${CMAKE_BINARY_DIR}/vk_canvas)            # vk_canvas_engine, vk_canvas_text, vk_canvas_ui
+add_subdirectory(<src_VkCanvasLbLaw>/app_shell ${CMAKE_BINARY_DIR}/app_shell)  # app_shell (portable)
+add_subdirectory(<platform repo>/glue/windows/host ${CMAKE_BINARY_DIR}/vk_glue)   # app_shell_win32; win32_platform.cc is compiled by the app      # the glue of this recipe
+target_link_libraries(myapp PRIVATE app_shell app_shell_win32 vk_canvas_engine vk_canvas_text vk_canvas_ui)
+\end{lstlisting}
+The essential repository's root \code{CMakeLists.txt} changed: the \code{core/} folder no longer exists (its modules \code{base color draw geom gpu input layout paint text} sit at the root), and it defines targets only; shaders are compiled by the consumer with \code{cmake/VceShaders.cmake}.
+
+\section{Windows (Win32) recipe}
+Raw \code{windows.h}; no GLFW or Qt. The Windows glue is a single source (\code{win32\_platform.cc}) that the consumer compiles directly, plus the entry point and the \code{app\_shell} Host. The Windows repositories of the author are intentionally incomplete (certificates cost money): this recipe is what exists and works, nothing more.
+
+\subsection*{What to implement}
+\begin{enumerate}[nosep]
+\item \code{Win32SurfaceProvider}: instance extensions \code{VK\_KHR\_surface} and \code{VK\_KHR\_win32\_surface}; \code{create} calls \code{vkCreateWin32SurfaceKHR} (define \code{VK\_USE\_PLATFORM\_WIN32\_KHR} only inside this file, never in the essential repository); \code{extent()} reads the live client rectangle (\code{GetClientRect}) so a resize is picked up when \code{Renderer::recreate\_swapchain()} runs after \code{VK\_ERROR\_OUT\_OF\_DATE\_KHR}.
+\item \code{FileAssetReader}: reads \code{<exe dir>/assets/} (the shaders are compiled into \code{<build>/assets/shaders} and the executable is placed at the build root).
+\item \code{win32\_translate\_input(hwnd, msg, wp, lp, sink)}: translates \code{WM\_LBUTTON*}, \code{WM\_RBUTTON*}, \code{WM\_MBUTTON*}, \code{WM\_MOUSEMOVE} (synthesising Enter/Leave with \code{TrackMouseEvent}; call it for EVERY message so the tracking state stays correct), \code{WM\_MOUSEWHEEL}, \code{WM\_KEYDOWN/UP} into \code{InputSink} calls. Call it at the top of the window procedure.
+\item Window and loop: \code{RegisterClassExW}, \code{CreateWindowExW} with \code{WS\_OVERLAPPEDWINDOW} (resizable), then a message pump that blocks in \code{GetMessageW} and draws once per batch of messages (an untouched window costs no CPU or GPU). No \code{WM\_SIZE} work is needed; minimising is handled by the 0x0 guard of \code{recreate\_swapchain()}.
+\item \code{host/win32\_host.cc} (target \code{app\_shell\_win32}): the \code{Host} of \code{app\_shell}; links \code{dbghelp winmm ole32 shell32} (folder picker through \code{IFileOpenDialog}, \code{ShellExecuteW}).
+\item Build: \code{Build.bat} calls \code{build\_msvc.ps1} (vswhere, vcvars64, Ninja, cl) and produces \code{build/vk\_canvas.exe}; the sources need \code{/utf-8}.
+\end{enumerate}
+
+\subsection*{Order of the calls}
+\begin{enumerate}[nosep]
+\item create the window; \code{ShowWindow}; 2. build \code{Win32SurfaceProvider} and \code{FileAssetReader}; 3. construct \code{Renderer(surface, assets)} (inside \code{try}, it throws on a missing Vulkan device); 4. draw the first frame; 5. pump messages and draw after each batch.
+\end{enumerate}
+\subsection*{Verification}
+This machine cannot build it (no MSVC): the recipe is the preserved, unchanged code of the old \code{src\_windows\_VkCanvasLbLaw}. Build on Windows with \code{Build.bat}.
+
+\section{Complete working source}
+The files below are copied verbatim from \code{test\_VkCanvasLbLaw/glue/} (the runnable working copy; if they ever differ, the files in \code{test\_} win and this text must be refreshed). Copy them into the platform repository of the application and adapt the names.
+\subsection*{win32\_platform.hh}
+\begin{lstlisting}[language=C++]
+#pragma once
+// Win32 implementations of the platform seams (platform.hh, input.hh):
+// assets from an exe-relative directory, surface from an HWND, input from
+// WM_LBUTTONDOWN/UP/MOUSEMOVE/MOUSEWHEEL/KEYDOWN/KEYUP.
+
+#include "renderer_vk.hh"   // platform.hh seam + Vulkan handle conversion
+#include "input.hh"
+
+#define WIN32_LEAN_AND_MEAN
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+#include <string>
+
+// Reads assets from <exe dir>/assets/, e.g. "shaders/tiling.spv".
+class FileAssetReader : public AssetReader {
+public:
+    FileAssetReader();  // roots itself at the running executable's directory
+    bool read(const char* path, std::vector<uint8_t>& out) override;
+
+private:
+    std::string root_;
+};
+
+class Win32SurfaceProvider : public SurfaceProvider {
+public:
+    explicit Win32SurfaceProvider(HWND hwnd) : hwnd_(hwnd) {}
+    std::vector<const char*> instance_extensions() const override;
+    VceSurface    create(VceInstance instance) override;
+    SurfaceExtent extent() const override;
+
+private:
+    HWND hwnd_;
+};
+
+// Translates one Win32 window message into InputSink calls, if it's an input
+// message this seam covers (WM_LBUTTONDOWN/UP, WM_RBUTTONDOWN/UP,
+// WM_MBUTTONDOWN/UP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_KEYDOWN/UP). Returns true
+// if the message was handled (caller should treat it like any other handled
+// message — e.g. still fine to fall through to DefWindowProc for most of
+// these, since they don't need default processing). Call from your WndProc
+// before your own switch, or alongside it.
+//
+// WM_MOUSEMOVE synthesizes Enter/Leave via TrackMouseEvent — call this for
+// every message (not just mouse messages) so the internal "are we currently
+// tracking leave for this hwnd" state stays correct across WM_MOUSELEAVE.
+bool win32_translate_input(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, InputSink& sink);
+\end{lstlisting}
+\subsection*{win32\_platform.cc}
+\begin{lstlisting}[language=C++]
+#include "win32_platform.hh"
+
+#define VK_USE_PLATFORM_WIN32_KHR
+#include <vulkan/vulkan.h>
+#include <vulkan/vulkan_win32.h>
+#include <windowsx.h>  // GET_X_LPARAM/GET_Y_LPARAM/GET_WHEEL_DELTA_WPARAM
+
+#include <cstdio>
+#include <unordered_map>
+
+FileAssetReader::FileAssetReader() {
+    char exe[MAX_PATH]{};
+    GetModuleFileNameA(nullptr, exe, MAX_PATH);
+    root_ = exe;
+    size_t slash = root_.find_last_of("\\/");
+    root_ = (slash == std::string::npos) ? "" : root_.substr(0, slash + 1);
+    root_ += "assets\\";
+}
+
+bool FileAssetReader::read(const char* path, std::vector<uint8_t>& out) {
+    std::string full = root_ + path;
+    FILE* f = std::fopen(full.c_str(), "rb");
+    if (!f) return false;
+    std::fseek(f, 0, SEEK_END);
+    long size = std::ftell(f);
+    std::fseek(f, 0, SEEK_SET);
+    out.resize(static_cast<size_t>(size));
+    size_t got = std::fread(out.data(), 1, out.size(), f);
+    std::fclose(f);
+    return got == out.size();
+}
+
+std::vector<const char*> Win32SurfaceProvider::instance_extensions() const {
+    return { "VK_KHR_surface", "VK_KHR_win32_surface" };
+}
+
+VceSurface Win32SurfaceProvider::create(VceInstance instanceHandle) {
+    const VkInstance instance = vce::vk::toVk(instanceHandle);
+    VkWin32SurfaceCreateInfoKHR ci{};
+    ci.sType     = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
+    ci.hinstance = GetModuleHandleW(nullptr);
+    ci.hwnd      = hwnd_;
+
+    auto fn = reinterpret_cast<PFN_vkCreateWin32SurfaceKHR>(
+        vkGetInstanceProcAddr(instance, "vkCreateWin32SurfaceKHR"));
+    VkSurfaceKHR surface = VK_NULL_HANDLE;
+    if (!fn || fn(instance, &ci, nullptr, &surface) != VK_SUCCESS)
+        return 0;
+    return vce::vk::fromVk(surface);
+}
+
+SurfaceExtent Win32SurfaceProvider::extent() const {
+    RECT rc{};
+    GetClientRect(hwnd_, &rc);
+    return { static_cast<uint32_t>(rc.right - rc.left),
+             static_cast<uint32_t>(rc.bottom - rc.top) };
+}
+
+namespace {
+// Per-HWND "are we currently subscribed to WM_MOUSELEAVE" flag — TrackMouseEvent
+// resets itself after each leave, so it must be re-armed on every fresh
+// WM_MOUSEMOVE that follows one.
+std::unordered_map<HWND, bool> g_tracking_leave;
+}  // namespace
+
+bool win32_translate_input(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp, InputSink& sink) {
+    switch (msg) {
+        case WM_LBUTTONDOWN:
+        case WM_RBUTTONDOWN:
+        case WM_MBUTTONDOWN: {
+            int button = (msg == WM_LBUTTONDOWN) ? 0 : (msg == WM_RBUTTONDOWN) ? 1 : 2;
+            sink.onPointer({PointerAction::Down, (float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp), button});
+            return true;
+        }
+        case WM_LBUTTONUP:
+        case WM_RBUTTONUP:
+        case WM_MBUTTONUP: {
+            int button = (msg == WM_LBUTTONUP) ? 0 : (msg == WM_RBUTTONUP) ? 1 : 2;
+            sink.onPointer({PointerAction::Up, (float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp), button});
+            return true;
+        }
+        case WM_MOUSEMOVE: {
+            if (!g_tracking_leave[hwnd]) {
+                TRACKMOUSEEVENT tme{};
+                tme.cbSize    = sizeof(tme);
+                tme.dwFlags   = TME_LEAVE;
+                tme.hwndTrack = hwnd;
+                TrackMouseEvent(&tme);
+                g_tracking_leave[hwnd] = true;
+                sink.onPointer({PointerAction::Enter, (float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp), 0});
+            }
+            sink.onPointer({PointerAction::Move, (float)GET_X_LPARAM(lp), (float)GET_Y_LPARAM(lp), 0});
+            return true;
+        }
+        case WM_MOUSELEAVE: {
+            g_tracking_leave[hwnd] = false;
+            sink.onPointer({PointerAction::Leave, 0, 0, 0});
+            return true;
+        }
+        case WM_MOUSEWHEEL: {
+            // Wheel messages carry SCREEN coordinates, unlike every other
+            // mouse message here — convert to client space for consistency.
+            POINT pt{GET_X_LPARAM(lp), GET_Y_LPARAM(lp)};
+            ScreenToClient(hwnd, &pt);
+            sink.onWheel({(float)pt.x, (float)pt.y,
+                         (float)GET_WHEEL_DELTA_WPARAM(wp) / (float)WHEEL_DELTA});
+            return true;
+        }
+        case WM_KEYDOWN:
+        case WM_KEYUP:
+            sink.onKey({(int)wp, msg == WM_KEYDOWN});
+            return true;
+        case WM_CHAR:
+            // wp is a UTF-16 code unit; surrogate pairs (non-BMP input) arrive
+            // as two WM_CHARs and are forwarded as-is — BMP-only consumers
+            // (ASCII filters like FrameInput's) are unaffected.
+            sink.onChar({(uint32_t)wp});
+            return true;
+        default:
+            return false;
+    }
+}
+\end{lstlisting}
+\subsection*{main.cc (runnable example)}
+\begin{lstlisting}[language=C++]
+// Win32 entry point: raw windows.h window + message pump driving the shared
+// engine core. Renders the same test scene as the Android backend.
+
+#include "win32_platform.hh"
+#include "renderer.hh"
+#include "canvas.hh"
+#include "texture.hh"
+#include "input.hh"
+#include "vce_log.hh"
+
+#include <vector>
+#include <cstdint>
+
+#define LOG_TAG "vk_canvas"
+#define LOGI(...) VCE_LOGI(LOG_TAG, __VA_ARGS__)
+#define LOGE(...) VCE_LOGE(LOG_TAG, __VA_ARGS__)
+
+namespace {
+
+bool g_running = true;
+
+// Demo InputSink: hover/press state for one button, driven entirely by the
+// input seam (win32_translate_input -> onPointer), exercising it end-to-end.
+// btnRect is updated each frame in draw_frame() to track the button's current
+// screen position (which moves/rescales with the window on resize).
+struct DemoInput : InputSink {
+    Rect btnRect{0, 0, 0, 0};
+    bool hover = false;
+    bool pressed = false;
+    int  clicks = 0;
+
+    void onPointer(const PointerEvent& e) override {
+        switch (e.action) {
+            case PointerAction::Move:
+            case PointerAction::Enter:
+                hover = btnRect.contains(e.x, e.y);
+                break;
+            case PointerAction::Leave:
+                hover = false;
+                pressed = false;
+                break;
+            case PointerAction::Down:
+                if (e.button == 0 && btnRect.contains(e.x, e.y)) pressed = true;
+                break;
+            case PointerAction::Up:
+                if (e.button == 0) {
+                    if (pressed && btnRect.contains(e.x, e.y)) {
+                        clicks++;
+                        LOGI("demo button clicked (%d total)", clicks);
+                    }
+                    pressed = false;
+                }
+                break;
+        }
+    }
+    void onWheel(const WheelEvent& e) override {
+        LOGI("wheel deltaY=%.2f at (%.0f,%.0f)", e.deltaY, e.x, e.y);
+    }
+    void onKey(const KeyEvent& e) override {
+        if (e.down) LOGI("key down: %d", e.keyCode);
+    }
+};
+
+DemoInput g_input;
+
+LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (win32_translate_input(hwnd, msg, wp, lp, g_input)) {
+        if (msg == WM_KEYDOWN && wp == VK_ESCAPE) { g_running = false; PostQuitMessage(0); }
+        return 0;
+    }
+    switch (msg) {
+        case WM_CLOSE:
+        case WM_DESTROY:
+            g_running = false;
+            PostQuitMessage(0);
+            return 0;
+        case WM_SIZE:
+            // No explicit action needed: the next draw() call's
+            // vkAcquireNextImageKHR/vkQueuePresentKHR will report
+            // OUT_OF_DATE/SUBOPTIMAL once the swapchain extent no longer
+            // matches the surface, and Renderer::recreate_swapchain() picks
+            // up the new size from Win32SurfaceProvider::extent() (live
+            // GetClientRect). Minimizing (wp == SIZE_MINIMIZED, 0x0 client
+            // rect) is handled by recreate_swapchain()'s own 0x0 guard.
+            return 0;
+        default:
+            return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+}
+
+HWND create_window(uint32_t w, uint32_t h) {
+    HINSTANCE hinst = GetModuleHandleW(nullptr);
+
+    WNDCLASSEXW wc{};
+    wc.cbSize        = sizeof(wc);
+    wc.style         = CS_HREDRAW | CS_VREDRAW;
+    wc.lpfnWndProc   = wnd_proc;
+    wc.hInstance     = hinst;
+    wc.hCursor       = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512) /* IDC_ARROW */);
+    wc.lpszClassName = L"vk_canvas_window";
+    RegisterClassExW(&wc);
+
+    DWORD style = WS_OVERLAPPEDWINDOW;  // resizable: renderer recreates the swapchain on resize
+    RECT rc{ 0, 0, static_cast<LONG>(w), static_cast<LONG>(h) };
+    AdjustWindowRect(&rc, style, FALSE);
+
+    return CreateWindowExW(0, wc.lpszClassName, L"VK Canvas", style,
+                           CW_USEDEFAULT, CW_USEDEFAULT,
+                           rc.right - rc.left, rc.bottom - rc.top,
+                           nullptr, nullptr, hinst, nullptr);
+}
+
+// Generates a 64x64 RGBA checkerboard (opaque red/blue squares, one corner
+// quadrant semi-transparent) to exercise Canvas::image()/ImageLayer without
+// needing an external asset — proves upload, sampling and premultiplied-alpha
+// blending against the panel/text drawn on top of it.
+TextureHandle make_test_texture(Renderer& renderer) {
+    constexpr uint32_t kSize = 64, kCell = 8;
+    std::vector<uint8_t> rgba(kSize * kSize * 4);
+    for (uint32_t y = 0; y < kSize; y++) {
+        for (uint32_t x = 0; x < kSize; x++) {
+            bool checker = ((x / kCell) + (y / kCell)) % 2 == 0;
+            uint8_t* px = &rgba[(y * kSize + x) * 4];
+            px[0] = checker ? 220 : 40;
+            px[1] = checker ? 60  : 60;
+            px[2] = checker ? 60  : 220;
+            px[3] = (x < kSize / 2 && y < kSize / 2) ? 128 : 255;  // TL quadrant translucent
+        }
+    }
+    return renderer.create_texture(rgba.data(), kSize, kSize);
+}
+
+void draw_frame(Renderer& renderer, std::vector<float>& curves,
+                std::vector<ImageDraw>& images, TextureHandle testTex) {
+    curves.clear();
+    images.clear();
+    // Same test scene as platform/android: a panel rect and an accent bar
+    // through the tiling -> coverage -> composite path, plus a textured quad
+    // (background layer) exercising Canvas::image()/ImageLayer. Shapes only on
+    // purpose: text needs a font (vk_canvas_text), and this demo ships none, so
+    // it draws no text instead of asserting in Debug.
+    Canvas canvas(curves, renderer.width(), renderer.height(), 0.0f, 0.0f, 0.0f, 0.0f);
+    canvas.useImages(&images);
+    // No canvas.clear() here: clear() draws an OPAQUE full-screen rect into
+    // the vector/overlay curve buffer (it's not a real framebuffer clear), so
+    // it would composite on top of the image layer below and hide it. The
+    // render pass already clears the swapchain image to black; the vector
+    // layer only needs to draw what's actually opaque UI (panel/text).
+    float w = canvas.w(), h = canvas.h();
+    canvas.image(testTex, w * 0.35f, h * 0.15f, w * 0.3f, w * 0.3f);
+    canvas.rect(w * 0.1f, h * 0.4f, w * 0.8f, h * 0.2f, col::panel, w * 0.02f);
+    canvas.rect(w * 0.15f, h * 0.47f, w * 0.3f, h * 0.05f, col::accent, h * 0.01f);
+
+    // Demo button exercising the input seam: hover/press state comes entirely
+    // from DemoInput::onPointer, driven by win32_translate_input in wnd_proc.
+    g_input.btnRect = {w * 0.1f, h * 0.7f, w * 0.25f, h * 0.08f};
+    Color btnColor = g_input.pressed ? col::accent : (g_input.hover ? col::btnIdle : col::panel2);
+    canvas.rect(g_input.btnRect.x, g_input.btnRect.y, g_input.btnRect.w, g_input.btnRect.h,
+                btnColor, h * 0.02f);
+
+    renderer.draw(curves, /*overlay_rotation_deg=*/0, images);
+}
+
+}  // namespace
+
+int main() {
+    HWND hwnd = create_window(1280, 720);
+    if (!hwnd) { LOGE("CreateWindowEx failed"); return 1; }
+    ShowWindow(hwnd, SW_SHOW);
+
+    Win32SurfaceProvider surface(hwnd);
+    FileAssetReader      assets;
+
+    try {
+        Renderer renderer(surface, assets);
+        LOGI("Vulkan canvas initialised (%ux%u)", renderer.width(), renderer.height());
+        TextureHandle testTex = make_test_texture(renderer);
+
+        std::vector<float> curves;
+        std::vector<ImageDraw> images;
+        // On demand: the first frame, then one frame per batch of messages.
+        // GetMessageW blocks in the kernel, so an untouched window costs no
+        // CPU and no GPU (never render continuously to show static content).
+        draw_frame(renderer, curves, images, testTex);
+        MSG msg;
+        while (g_running && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            do {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            } while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) && msg.message != WM_QUIT);
+            if (!g_running) break;
+            draw_frame(renderer, curves, images, testTex);
+        }
+    } catch (const std::exception& e) {
+        LOGE("Fatal: %s", e.what());
+        MessageBoxA(hwnd, e.what(), "vk_canvas fatal error", MB_ICONERROR);
+        return 1;
+    }
+    return 0;
+}
+\end{lstlisting}
+\subsection*{CMakeLists.txt}
+\begin{lstlisting}[language=C++]
+# glue/windows: WORKING COPY of the Win32 backend and its sample executable.
+# Not essential code: see doc_VkCanvasLbLaw/recipes/ for the recipe this copy implements.
+cmake_minimum_required(VERSION 3.22.1)
+project(vk_canvas_windows CXX C)
+
+# src_VkCanvasLbLaw: the essential engine (sibling repository). Override with -DVK_CANVAS_DIR=<path>.
+set(VK_CANVAS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../../src_VkCanvasLbLaw CACHE PATH "src_VkCanvasLbLaw source root")
+get_filename_component(REPO_ROOT "${VK_CANVAS_DIR}" ABSOLUTE BASE_DIR "${CMAKE_BINARY_DIR}")
+
+add_subdirectory(${REPO_ROOT} ${CMAKE_BINARY_DIR}/vk_canvas)
+
+# Compile shaders next to the executable: FileAssetReader reads <exe>/assets/.
+# Every shader this repository's renderer loads lives in shaders_src/ here:
+# overlay/image/shape plus composite/tiling/coverage (the overlay compute path).
+include(${REPO_ROOT}/cmake/VceShaders.cmake)
+vce_compile_slang(compile_shaders
+    ${CMAKE_BINARY_DIR}/assets/shaders
+    ${REPO_ROOT}/shaders_src
+    composite_vert
+    composite_frag
+    overlay_vert
+    overlay_frag
+    image_vert
+    image_frag
+    shape_vert
+    shape_frag
+)
+vce_compile_slang_stage(compile_compute_shaders
+    ${CMAKE_BINARY_DIR}/assets/shaders
+    ${REPO_ROOT}/shaders_src
+    compute
+    tiling
+    coverage
+)
+
+add_executable(vk_canvas
+    main.cc
+    win32_platform.cc
+)
+
+add_dependencies(vk_canvas compile_shaders compile_compute_shaders)
+
+# FileAssetReader reads <exe dir>/assets/, and the shaders above compile into
+# ${CMAKE_BINARY_DIR}/assets — so the exe must sit at the build root.
+set_target_properties(vk_canvas PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
+
+target_include_directories(vk_canvas PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+
+if(MSVC)
+    target_compile_options(vk_canvas PRIVATE /utf-8)
+endif()
+
+target_link_libraries(vk_canvas
+    vk_canvas_engine
+    user32
+)
+
+# Pure-logic unit tests: plain assert()-based exes, no window/GPU needed — build
+# here, then run each .exe from the build folder. They live in the sibling
+# repository test_VkCanvasLbLaw (tests/core); they are built only when it is found
+# (override with -DVCE_TEST_DIR=<checkout>). They link vk_canvas_engine only for
+# its include dirs + the tested objects.
+set(VCE_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../.. CACHE PATH "test_VkCanvasLbLaw checkout (optional)")
+foreach(test_name layout_test animated_float_test frame_input_test output_target_test)
+    if(EXISTS ${VCE_TEST_DIR}/tests/core/${test_name}.cc)
+        add_executable(${test_name} ${VCE_TEST_DIR}/tests/core/${test_name}.cc)
+        target_link_libraries(${test_name} vk_canvas_engine)
+        if(MSVC)
+            target_compile_options(${test_name} PRIVATE /utf-8)
+        endif()
+    endif()
+endforeach()
+\end{lstlisting}
+\subsection*{build\_msvc.ps1}
+\begin{lstlisting}[language=C++]
+$ErrorActionPreference = 'Stop'
+
+$root  = $PSScriptRoot
+$build = Join-Path $root 'build'
+$ninja = 'C:\PPProgam\ninja_win\bin\ninja.exe'
+
+# ── Auto-detect vcvars64.bat (which sets up the cl.exe path) ────────────────
+$vcvars = $null
+$vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+
+if (Test-Path $vswhere) {
+    # Ask vswhere to find the latest VS installation that has C++ desktop tools
+    $vsPath = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath | Select-Object -First 1
+    if ($vsPath) {
+        $candidate = Join-Path $vsPath 'VC\Auxiliary\Build\vcvars64.bat'
+        if (Test-Path $candidate) {
+            $vcvars = $candidate
+        }
+    }
+}
+
+# Fallback if vswhere didn't find it (e.g., older VS or missing vswhere)
+if (-not $vcvars) {
+    $vcvars = 'C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat'
+}
+
+# Final check to ensure we actually found the file
+if (-not (Test-Path $vcvars)) {
+    throw "Could not find vcvars64.bat. Please ensure Visual Studio (or Build Tools) is installed with the 'Desktop development with C++' workload."
+}
+
+Write-Host '[1/3] Setting up MSVC x64 environment...' -ForegroundColor Cyan
+Write-Host "Using: $vcvars" -ForegroundColor DarkGray
+
+$envDump = cmd /c "`"$vcvars`" > nul && set"
+foreach ($line in $envDump) {
+    if ($line -match '^([^=]+)=(.*)$') {
+        [System.Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
+    }
+}
+
+# ── CMake Configure ─────────────────────────────────────────────────────────
+Write-Host '[2/3] Configuring...' -ForegroundColor Cyan
+if (-not (Test-Path $build)) { New-Item -ItemType Directory $build | Out-Null }
+
+& cmake -S $root -B $build -G Ninja `
+    -DCMAKE_MAKE_PROGRAM="$ninja" `
+    -DCMAKE_C_COMPILER=cl `
+    -DCMAKE_CXX_COMPILER=cl `
+    -DCMAKE_BUILD_TYPE=Release
+if ($LASTEXITCODE -ne 0) { throw 'CMake configure failed' }
+
+# ── CMake Build ─────────────────────────────────────────────────────────────
+Write-Host "[3/3] Building ($env:NUMBER_OF_PROCESSORS cores)..." -ForegroundColor Cyan
+& cmake --build $build -j $env:NUMBER_OF_PROCESSORS
+if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+
+Write-Host "`nDone: $build\vk_canvas.exe" -ForegroundColor Green
+\end{lstlisting}
+\subsection*{Build.bat}
+\begin{lstlisting}[language=C++]
+@echo off
+setlocal
+
+:: 1. Check if pwsh (PowerShell Core) is installed, otherwise fallback to standard powershell
+where pwsh >nul 2>nul
+if %errorlevel% neq 0 (
+    set "PS_CMD=powershell"
+) else (
+    set "PS_CMD=pwsh"
+)
+
+cls
+echo Running build script using %PS_CMD%...
+echo.
+
+:: 2. Run the script (Bypass execution policy just in case it's restricted on your machine)
+%PS_CMD% -ExecutionPolicy Bypass -File "build_msvc.ps1"
+
+:: 3. If the script failed, pause so you can read the error before the window closes
+if %errorlevel% neq 0 (
+    echo.
+    echo [!] Build failed or was interrupted. Press any key to close...
+    pause >nul
+)
+
+endlocal
+\end{lstlisting}
+
+% APPENDIX_HOST_AUTOGEN: files of glue/windows not shown above, verbatim copies.
+\section{Remaining files of the working copy (verbatim)}
+Every other file of \code{test\_VkCanvasLbLaw/glue/windows/}, so that this recipe is complete without the repository (the Gradle wrapper jar is binary: regenerate it with \code{gradle wrapper}).
+\subsection*{main.cc}
+\begin{lstlisting}[language=C++]
+// Win32 entry point: raw windows.h window + message pump driving the shared
+// engine core. Renders the same test scene as the Android backend.
+
+#include "win32_platform.hh"
+#include "renderer.hh"
+#include "canvas.hh"
+#include "texture.hh"
+#include "input.hh"
+#include "vce_log.hh"
+
+#include <vector>
+#include <cstdint>
+
+#define LOG_TAG "vk_canvas"
+#define LOGI(...) VCE_LOGI(LOG_TAG, __VA_ARGS__)
+#define LOGE(...) VCE_LOGE(LOG_TAG, __VA_ARGS__)
+
+namespace {
+
+bool g_running = true;
+
+// Demo InputSink: hover/press state for one button, driven entirely by the
+// input seam (win32_translate_input -> onPointer), exercising it end-to-end.
+// btnRect is updated each frame in draw_frame() to track the button's current
+// screen position (which moves/rescales with the window on resize).
+struct DemoInput : InputSink {
+    Rect btnRect{0, 0, 0, 0};
+    bool hover = false;
+    bool pressed = false;
+    int  clicks = 0;
+
+    void onPointer(const PointerEvent& e) override {
+        switch (e.action) {
+            case PointerAction::Move:
+            case PointerAction::Enter:
+                hover = btnRect.contains(e.x, e.y);
+                break;
+            case PointerAction::Leave:
+                hover = false;
+                pressed = false;
+                break;
+            case PointerAction::Down:
+                if (e.button == 0 && btnRect.contains(e.x, e.y)) pressed = true;
+                break;
+            case PointerAction::Up:
+                if (e.button == 0) {
+                    if (pressed && btnRect.contains(e.x, e.y)) {
+                        clicks++;
+                        LOGI("demo button clicked (%d total)", clicks);
+                    }
+                    pressed = false;
+                }
+                break;
+        }
+    }
+    void onWheel(const WheelEvent& e) override {
+        LOGI("wheel deltaY=%.2f at (%.0f,%.0f)", e.deltaY, e.x, e.y);
+    }
+    void onKey(const KeyEvent& e) override {
+        if (e.down) LOGI("key down: %d", e.keyCode);
+    }
+};
+
+DemoInput g_input;
+
+LRESULT CALLBACK wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (win32_translate_input(hwnd, msg, wp, lp, g_input)) {
+        if (msg == WM_KEYDOWN && wp == VK_ESCAPE) { g_running = false; PostQuitMessage(0); }
+        return 0;
+    }
+    switch (msg) {
+        case WM_CLOSE:
+        case WM_DESTROY:
+            g_running = false;
+            PostQuitMessage(0);
+            return 0;
+        case WM_SIZE:
+            // No explicit action needed: the next draw() call's
+            // vkAcquireNextImageKHR/vkQueuePresentKHR will report
+            // OUT_OF_DATE/SUBOPTIMAL once the swapchain extent no longer
+            // matches the surface, and Renderer::recreate_swapchain() picks
+            // up the new size from Win32SurfaceProvider::extent() (live
+            // GetClientRect). Minimizing (wp == SIZE_MINIMIZED, 0x0 client
+            // rect) is handled by recreate_swapchain()'s own 0x0 guard.
+            return 0;
+        default:
+            return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+}
+
+HWND create_window(uint32_t w, uint32_t h) {
+    HINSTANCE hinst = GetModuleHandleW(nullptr);
+
+    WNDCLASSEXW wc{};
+    wc.cbSize        = sizeof(wc);
+    wc.style         = CS_HREDRAW | CS_VREDRAW;
+    wc.lpfnWndProc   = wnd_proc;
+    wc.hInstance     = hinst;
+    wc.hCursor       = LoadCursorW(nullptr, MAKEINTRESOURCEW(32512) /* IDC_ARROW */);
+    wc.lpszClassName = L"vk_canvas_window";
+    RegisterClassExW(&wc);
+
+    DWORD style = WS_OVERLAPPEDWINDOW;  // resizable: renderer recreates the swapchain on resize
+    RECT rc{ 0, 0, static_cast<LONG>(w), static_cast<LONG>(h) };
+    AdjustWindowRect(&rc, style, FALSE);
+
+    return CreateWindowExW(0, wc.lpszClassName, L"VK Canvas", style,
+                           CW_USEDEFAULT, CW_USEDEFAULT,
+                           rc.right - rc.left, rc.bottom - rc.top,
+                           nullptr, nullptr, hinst, nullptr);
+}
+
+// Generates a 64x64 RGBA checkerboard (opaque red/blue squares, one corner
+// quadrant semi-transparent) to exercise Canvas::image()/ImageLayer without
+// needing an external asset — proves upload, sampling and premultiplied-alpha
+// blending against the panel/text drawn on top of it.
+TextureHandle make_test_texture(Renderer& renderer) {
+    constexpr uint32_t kSize = 64, kCell = 8;
+    std::vector<uint8_t> rgba(kSize * kSize * 4);
+    for (uint32_t y = 0; y < kSize; y++) {
+        for (uint32_t x = 0; x < kSize; x++) {
+            bool checker = ((x / kCell) + (y / kCell)) % 2 == 0;
+            uint8_t* px = &rgba[(y * kSize + x) * 4];
+            px[0] = checker ? 220 : 40;
+            px[1] = checker ? 60  : 60;
+            px[2] = checker ? 60  : 220;
+            px[3] = (x < kSize / 2 && y < kSize / 2) ? 128 : 255;  // TL quadrant translucent
+        }
+    }
+    return renderer.create_texture(rgba.data(), kSize, kSize);
+}
+
+void draw_frame(Renderer& renderer, std::vector<float>& curves,
+                std::vector<ImageDraw>& images, TextureHandle testTex) {
+    curves.clear();
+    images.clear();
+    // Same test scene as platform/android: a panel rect and an accent bar
+    // through the tiling -> coverage -> composite path, plus a textured quad
+    // (background layer) exercising Canvas::image()/ImageLayer. Shapes only on
+    // purpose: text needs a font (vk_canvas_text), and this demo ships none, so
+    // it draws no text instead of asserting in Debug.
+    Canvas canvas(curves, renderer.width(), renderer.height(), 0.0f, 0.0f, 0.0f, 0.0f);
+    canvas.useImages(&images);
+    // No canvas.clear() here: clear() draws an OPAQUE full-screen rect into
+    // the vector/overlay curve buffer (it's not a real framebuffer clear), so
+    // it would composite on top of the image layer below and hide it. The
+    // render pass already clears the swapchain image to black; the vector
+    // layer only needs to draw what's actually opaque UI (panel/text).
+    float w = canvas.w(), h = canvas.h();
+    canvas.image(testTex, w * 0.35f, h * 0.15f, w * 0.3f, w * 0.3f);
+    canvas.rect(w * 0.1f, h * 0.4f, w * 0.8f, h * 0.2f, col::panel, w * 0.02f);
+    canvas.rect(w * 0.15f, h * 0.47f, w * 0.3f, h * 0.05f, col::accent, h * 0.01f);
+
+    // Demo button exercising the input seam: hover/press state comes entirely
+    // from DemoInput::onPointer, driven by win32_translate_input in wnd_proc.
+    g_input.btnRect = {w * 0.1f, h * 0.7f, w * 0.25f, h * 0.08f};
+    Color btnColor = g_input.pressed ? col::accent : (g_input.hover ? col::btnIdle : col::panel2);
+    canvas.rect(g_input.btnRect.x, g_input.btnRect.y, g_input.btnRect.w, g_input.btnRect.h,
+                btnColor, h * 0.02f);
+
+    renderer.draw(curves, /*overlay_rotation_deg=*/0, images);
+}
+
+}  // namespace
+
+int main() {
+    HWND hwnd = create_window(1280, 720);
+    if (!hwnd) { LOGE("CreateWindowEx failed"); return 1; }
+    ShowWindow(hwnd, SW_SHOW);
+
+    Win32SurfaceProvider surface(hwnd);
+    FileAssetReader      assets;
+
+    try {
+        Renderer renderer(surface, assets);
+        LOGI("Vulkan canvas initialised (%ux%u)", renderer.width(), renderer.height());
+        TextureHandle testTex = make_test_texture(renderer);
+
+        std::vector<float> curves;
+        std::vector<ImageDraw> images;
+        // On demand: the first frame, then one frame per batch of messages.
+        // GetMessageW blocks in the kernel, so an untouched window costs no
+        // CPU and no GPU (never render continuously to show static content).
+        draw_frame(renderer, curves, images, testTex);
+        MSG msg;
+        while (g_running && GetMessageW(&msg, nullptr, 0, 0) > 0) {
+            do {
+                TranslateMessage(&msg);
+                DispatchMessageW(&msg);
+            } while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE) && msg.message != WM_QUIT);
+            if (!g_running) break;
+            draw_frame(renderer, curves, images, testTex);
+        }
+    } catch (const std::exception& e) {
+        LOGE("Fatal: %s", e.what());
+        MessageBoxA(hwnd, e.what(), "vk_canvas fatal error", MB_ICONERROR);
+        return 1;
+    }
+    return 0;
+}
+\end{lstlisting}
+\subsection*{host/win32\_host.cc}
+\begin{lstlisting}[language=C++]
+// Windows Host implementation — window creation, message loop, monitor
+// rects, all moved (behavior-preserving, not rewritten) from what used to be
+// PlayerWindow::create()/run()/wndProc()/handleMsg()/computeCompleteWindowRect()/
+// adaptToCurrentMonitor()/snapToEdge() before the host abstraction (see
+// ../host.hh).
+#include "host.hh"
+#include "file_byte_reader.hh"
+#include "app_paths.hh"
+#include "win32_platform.hh"
+#include "renderer.hh"
+
+#include <windowsx.h>
+#include <dbghelp.h>
+#include <mmsystem.h>
+#include <shellapi.h>   // ShellExecuteW, for openUrl()
+#include <objbase.h>    // CoInitializeEx / CoCreateInstance / CoTaskMemFree
+#include <shlobj.h>     // IShellItem
+#include <shobjidl.h>   // IFileOpenDialog, CLSID_FileOpenDialog
+#include <cmath>
+#include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#pragma comment(lib, "winmm.lib")
+#pragma comment(lib, "dbghelp.lib")
+
+#include "app_main.hh"  // app_shell_main(), which the APP defines
+
+namespace {
+
+const wchar_t* kMainClass = APP_SHELL_WINDOW_CLASS;
+
+// ── UTF-8 <-> UTF-16, for the wide half of the Win32 API ────────────────────
+//
+// Everything in this library speaks UTF-8; every W-suffixed Win32 call speaks
+// UTF-16. WideCharToMultiByte with CP_UTF8 is the correct conversion in both
+// directions — unlike JNI's, it is real UTF-8 and needs no help.
+std::wstring widen(const std::string& s) {
+    if (s.empty()) return {};
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), nullptr, 0);
+    std::wstring w((size_t)n, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.data(), (int)s.size(), w.data(), n);
+    return w;
+}
+
+std::string narrow(const wchar_t* w) {
+    if (!w || !*w) return {};
+    int n = WideCharToMultiByte(CP_UTF8, 0, w, -1, nullptr, 0, nullptr, nullptr);
+    if (n <= 1) return {};
+    std::string s((size_t)n - 1, '\0');   // n counts the terminator
+    WideCharToMultiByte(CP_UTF8, 0, w, -1, s.data(), n, nullptr, nullptr);
+    return s;
+}
+
+// Borderless: no title bar/icon/min-max-close buttons at all. The window is a
+// fixed size the app sets itself (true fullscreen), so there's no
+// resize/maximize to offer anyway; positioning is via the
+// Alt+F/J/C/U edge-snap hotkeys instead of title-bar dragging. Taskbar/
+// Alt-Tab presence (and the app icon there) still comes from
+// WS_EX_APPWINDOW — only the on-window chrome is gone. Alt+F4 and the
+// taskbar icon's right-click "Close window"/single-click-to-minimize still
+// work; neither is tied to WS_CAPTION/WS_SYSMENU.
+constexpr DWORD kFixedWindowStyle = WS_POPUP;
+constexpr DWORD kFixedWindowExStyle = WS_EX_APPWINDOW;
+
+LayoutRect toLayoutRect(const RECT& r) {
+    return { r.left, r.top, r.right, r.bottom };
+}
+
+RECT computeCompleteWindowRect(HMONITOR mon) {
+    // True fullscreen: the window covers the monitor's entire resolution,
+    // including over the taskbar (rcMonitor, not rcWork) — sized to whichever
+    // monitor the caller asks about, so this stays correct after the window
+    // (or its whole desktop) moves to a different display (see
+    // WindowsHost::adaptToCurrentMonitor()). kFixedWindowStyle is WS_POPUP
+    // (no title bar, no borders), so the window rect and the monitor rect
+    // are the same thing — no AdjustWindowRectEx needed.
+    MONITORINFO mi = { sizeof(mi) };
+    GetMonitorInfoW(mon, &mi);
+    return mi.rcMonitor;
+}
+
+} // namespace
+
+class WindowsHost : public Host {
+public:
+    std::string exeDir() const override { return app_paths::exeDir(); }
+
+    bool init(AppView* owner) override {
+        owner_ = owner;
+        hInst_ = GetModuleHandleW(nullptr);
+
+        WNDCLASSEXW wc = {};
+        wc.cbSize        = sizeof(wc);
+        wc.style         = CS_DBLCLKS;
+        wc.lpfnWndProc   = wndProcThunk;
+        wc.hInstance     = hInst_;
+        wc.hbrBackground = (HBRUSH)GetStockObject(BLACK_BRUSH);
+        wc.lpszClassName = kMainClass;
+        wc.hCursor       = LoadCursorW(nullptr, IDC_ARROW);
+        wc.hIcon         = LoadIconW(hInst_, L"IDI_APPICON");
+        wc.hIconSm       = LoadIconW(hInst_, L"IDI_APPICON");
+        RegisterClassExW(&wc);
+
+        HMONITOR primaryMon = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+        RECT startRect = computeCompleteWindowRect(primaryMon);
+
+        hwnd_ = CreateWindowExW(kFixedWindowExStyle, kMainClass, APP_SHELL_WINDOW_TITLE_W,
+            kFixedWindowStyle, startRect.left, startRect.top,
+            startRect.right - startRect.left, startRect.bottom - startRect.top,
+            nullptr, nullptr, hInst_, this);
+        if (!hwnd_) return false;
+        SetWindowLongPtrW(hwnd_, GWLP_USERDATA, (LONG_PTR)this);
+        lastMonitor_ = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+
+        // No hotkey is registered here any more. Which key means what is the
+        // app's business, and it says so through registerHotkey() once this
+        // returns — the window has to exist first, which is why that is the
+        // documented order.
+
+        vkSurface_ = std::make_unique<Win32SurfaceProvider>(hwnd_);
+        return true;
+    }
+
+    SurfaceProvider& surfaceProvider() override { return *vkSurface_; }
+    AssetReader&     assetReader()     override { return assets_; }
+    // fonts/ is a plain directory next to the executable here, so the trivial
+    // filesystem reader is the whole implementation. Android is where this
+    // and assetReader() stop being interchangeable — see host.hh.
+    AssetReader&     dataReader()      override { return dataReader_; }
+
+    void showWindow() override {
+        ShowWindow(hwnd_, SW_SHOW);
+        UpdateWindow(hwnd_);
+    }
+
+    MonitorInfo primaryMonitor() const override {
+        HMONITOR mon = MonitorFromPoint({0, 0}, MONITOR_DEFAULTTOPRIMARY);
+        MONITORINFO mi = { sizeof(mi) };
+        GetMonitorInfoW(mon, &mi);
+        return { toLayoutRect(mi.rcMonitor), toLayoutRect(mi.rcWork) };
+    }
+
+    void adaptToCurrentMonitor() override {
+        // A minimized window's rect is Windows' off-screen placeholder
+        // (conventionally around (-32000,-32000)), not a real position —
+        // fitting against "whichever monitor is nearest that" is
+        // meaningless, and calling SetWindowPos on a minimized window here
+        // would fight the user's own minimize (each reposition re-fires
+        // WM_WINDOWPOSCHANGED, which could re-trigger this and thrash
+        // instead of settling, tanking the frame rate). Skip entirely while
+        // minimized; the real position is re-checked as soon as it's restored.
+        if (IsIconic(hwnd_)) return;
+
+        HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+        lastMonitor_ = mon;  // set first: avoids re-entering via the
+                             // WM_WINDOWPOSCHANGED this SetWindowPos triggers
+
+        RECT r = computeCompleteWindowRect(mon);
+
+        RECT cur{};
+        GetWindowRect(hwnd_, &cur);
+        if (cur.left == r.left && cur.top == r.top &&
+            cur.right - cur.left == r.right - r.left &&
+            cur.bottom - cur.top == r.bottom - r.top)
+            return;  // already correct for this monitor — nothing to do
+
+        SetWindowPos(hwnd_, nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+        owner_->onHostResized();
+    }
+
+    // MOD_NOREPEAT so holding the keys does not spam WM_HOTKEY. System-wide,
+    // which is the capability Wayland has no equivalent for.
+    void registerHotkey(int id, int keyCode) override {
+        if (!hwnd_) return;
+        if (RegisterHotKey(hwnd_, id, MOD_ALT | MOD_NOREPEAT, (UINT)keyCode))
+            hotkeyIds_.push_back(id);
+    }
+
+    void snapToEdge(SnapEdge edge) override {
+        RECT wr{};
+        GetWindowRect(hwnd_, &wr);
+        int w = wr.right - wr.left, h = wr.bottom - wr.top;
+
+        HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+        MONITORINFO mi = { sizeof(mi) };
+        GetMonitorInfoW(mon, &mi);
+        int monW = mi.rcWork.right - mi.rcWork.left;
+        int monH = mi.rcWork.bottom - mi.rcWork.top;
+
+        int x, y;
+        switch (edge) {
+        case SnapEdge::Left:
+            x = mi.rcWork.left;
+            y = mi.rcWork.top + std::max(0, (monH - h) / 2);
+            break;
+        case SnapEdge::Right:
+            x = mi.rcWork.right - w;
+            y = mi.rcWork.top + std::max(0, (monH - h) / 2);
+            break;
+        case SnapEdge::Bottom:
+            x = mi.rcWork.left + std::max(0, (monW - w) / 2);
+            y = mi.rcWork.bottom - h;
+            break;
+        case SnapEdge::Top:
+            x = mi.rcWork.left + std::max(0, (monW - w) / 2);
+            y = mi.rcWork.top;
+            break;
+        case SnapEdge::Center:
+            x = mi.rcWork.left + std::max(0, (monW - w) / 2);
+            y = mi.rcWork.top + std::max(0, (monH - h) / 2);
+            break;
+        default:
+            return;
+        }
+        SetWindowPos(hwnd_, nullptr, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
+
+    void invalidate() override {
+        InvalidateRect(hwnd_, nullptr, FALSE);
+        requestFrame();
+    }
+
+    // Thread-safe: PostMessage queues a no-op message, which ends the
+    // MsgWaitForMultipleObjects(INFINITE) in pump().
+    void wakeLoop() override {
+        if (hwnd_) PostMessageW(hwnd_, WM_NULL, 0, 0);
+    }
+
+    void setCursor(CursorShape shape) override {
+        // Hidden is a viewing-surface policy, not a shape: WM_SETCURSOR
+        // re-asserts the class cursor on every move, so the policy has to
+        // persist there too (see WM_SETCURSOR). cursorId_ is nulled on the way
+        // in so the "already showing" collapse below can't skip the SetCursor
+        // that brings a real shape back.
+        if (shape == CursorShape::Hidden) {
+            if (cursorHidden_) return;
+            cursorHidden_ = true;
+            cursor_       = nullptr;
+            cursorId_     = nullptr;
+            SetCursor(nullptr);
+            return;
+        }
+        cursorHidden_ = false;
+        LPCWSTR id = IDC_ARROW;
+        switch (shape) {
+        case CursorShape::Hand: id = IDC_HAND; break;
+        case CursorShape::Text: id = IDC_IBEAM; break;
+        case CursorShape::Arrow: break;
+        case CursorShape::Hidden: break;   // handled above
+        }
+        if (id == cursorId_) return;               // already showing
+        cursorId_ = id;
+        cursor_   = LoadCursorW(nullptr, id);
+        // Win32 re-asserts the class cursor on every mouse move via
+        // WM_SETCURSOR, so setting it here only holds until the next one —
+        // wndProc answers that message from cursor_ (see WM_SETCURSOR).
+        // Set it now too, or the change waits for the pointer to move.
+        SetCursor(cursor_);
+    }
+
+    void setKeepAwake(bool on) override {
+        // ES_CONTINUOUS makes the state sticky until the next call; without
+        // it the request would apply to this one instant and lapse. Passing
+        // ES_CONTINUOUS alone is how the flag is cleared.
+        SetThreadExecutionState(on ? (ES_CONTINUOUS | ES_DISPLAY_REQUIRED | ES_SYSTEM_REQUIRED)
+                                   : ES_CONTINUOUS);
+    }
+
+    void postAppEvent(int id, intptr_t p1, intptr_t p2) override {
+        PostMessageW(hwnd_, WM_APP + id, (WPARAM)p1, (LPARAM)p2);
+    }
+
+    void startTimer(int id, int intervalMs) override {
+        SetTimer(hwnd_, timerWinId(id), intervalMs, nullptr);
+    }
+    void stopTimer(int id) override {
+        KillTimer(hwnd_, timerWinId(id));
+    }
+
+    void pump(bool haveWork) override {
+        // INFINITE when idle: the thread sleeps until a message (input, paint,
+        // timer, posted app event, or requestFrame()'s WM_NULL) is queued.
+        MsgWaitForMultipleObjects(0, nullptr, FALSE, haveWork ? 0 : INFINITE, QS_ALLINPUT);
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            if (msg.message == WM_QUIT) { quit_ = true; break; }
+            // Every message that reaches the window is input, a window event,
+            // a timer or an app post; none is generated by our own drawing.
+            markFrameWanted();
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+    }
+
+    bool quitRequested() const override { return quit_; }
+
+    void showErrorMessage(const std::string& title, const std::string& msg) override {
+        MessageBoxA(hwnd_, msg.c_str(), title.c_str(), MB_OK | MB_ICONERROR);
+    }
+
+    HWND nativeHandle() const override { return hwnd_; }
+
+    // ── Platform services (see host.hh) ─────────────────────────────────────
+    //
+    // showKeyboard/hideKeyboard/keyboardInset are left at their defaults: a
+    // Windows desktop has a physical keyboard and nothing to raise, and the
+    // honest inset is zero.
+
+    void setClipboardText(const std::string& utf8) override {
+        std::wstring w = widen(utf8);
+        if (!OpenClipboard(hwnd_)) return;
+        EmptyClipboard();
+        const size_t bytes = (w.size() + 1) * sizeof(wchar_t);
+        HGLOBAL h = GlobalAlloc(GMEM_MOVEABLE, bytes);
+        if (h) {
+            if (void* dst = GlobalLock(h)) {
+                memcpy(dst, w.c_str(), bytes);
+                GlobalUnlock(h);
+                // The clipboard OWNS h once SetClipboardData succeeds — freeing
+                // it then is a double free. Only the failure path is ours.
+                if (!SetClipboardData(CF_UNICODETEXT, h)) GlobalFree(h);
+            } else {
+                GlobalFree(h);
+            }
+        }
+        CloseClipboard();
+    }
+
+    std::string getClipboardText() override {
+        if (!IsClipboardFormatAvailable(CF_UNICODETEXT)) return {};
+        if (!OpenClipboard(hwnd_)) return {};
+        std::string result;
+        if (HGLOBAL h = GetClipboardData(CF_UNICODETEXT)) {
+            if (const wchar_t* src = static_cast<const wchar_t*>(GlobalLock(h))) {
+                result = narrow(src);
+                GlobalUnlock(h);
+            }
+        }
+        CloseClipboard();
+        return result;
+    }
+
+    bool openUrl(const std::string& url) override {
+        // Validated before it reaches the shell, exactly as on the other two
+        // hosts: ShellExecuteW on an arbitrary scheme will happily launch a
+        // registered handler for it.
+        if (url.find("://") == std::string::npos) return false;
+        if (url.rfind("http://", 0) != 0 && url.rfind("https://", 0) != 0) return false;
+        std::wstring w = widen(url);
+        HINSTANCE r = ShellExecuteW(nullptr, L"open", w.c_str(),
+                                    nullptr, nullptr, SW_SHOWNORMAL);
+        // ShellExecuteW's "success" is an HINSTANCE greater than 32. A genuine
+        // 1990s API, faithfully reproduced.
+        return reinterpret_cast<INT_PTR>(r) > 32;
+    }
+
+    // The one host where this is real. Synchronous — Show() returns when the
+    // dialog closes — so unlike Android, `cb` runs before this returns.
+    void pickDirectory(std::function<void(const std::string&)> cb) override {
+        if (!cb) return;
+        // COM initialised lazily, and only here: nothing else in this host
+        // needs it, and doing it in init() would impose an apartment model on
+        // every app that never opens a picker.
+        if (!comInit_) {
+            HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED |
+                                                 COINIT_DISABLE_OLE1DDE);
+            // RPC_E_CHANGED_MODE means this thread was already initialised with
+            // a different apartment model. COM is still usable; it just is not
+            // ours. Either way there is no CoUninitialize here — the host lives
+            // as long as the process, so tearing COM down would only risk
+            // pulling it out from under something else.
+            comInit_ = SUCCEEDED(hr) || hr == RPC_E_CHANGED_MODE;
+        }
+        if (!comInit_) { cb(""); return; }
+
+        IFileOpenDialog* dlg = nullptr;
+        if (FAILED(CoCreateInstance(CLSID_FileOpenDialog, nullptr,
+                                    CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dlg))) || !dlg) {
+            cb("");
+            return;
+        }
+        DWORD opts = 0;
+        dlg->GetOptions(&opts);
+        // PICKFOLDERS makes it a directory chooser; FORCEFILESYSTEM keeps the
+        // result to things with a real path, so a virtual shell location
+        // cannot come back as something std::filesystem cannot open.
+        dlg->SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+
+        std::string result;
+        if (SUCCEEDED(dlg->Show(hwnd_))) {
+            IShellItem* item = nullptr;
+            if (SUCCEEDED(dlg->GetResult(&item)) && item) {
+                PWSTR path = nullptr;
+                if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                    result = narrow(path);
+                    CoTaskMemFree(path);
+                }
+                item->Release();
+            }
+        }
+        dlg->Release();
+        cb(result);
+    }
+
+private:
+    bool comInit_ = false;
+    // +1 because SetTimer treats 0 as "allocate one for me". This is the only
+    // backend that distinguishes timer ids at all.
+    static UINT_PTR timerWinId(int id) { return 1 + (UINT_PTR)id; }
+
+    static LRESULT CALLBACK wndProcThunk(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+        if (msg == WM_CREATE) {
+            auto* cs = (CREATESTRUCTW*)lp;
+            SetWindowLongPtrW(hwnd, GWLP_USERDATA, (LONG_PTR)cs->lpCreateParams);
+        }
+        auto* self = (WindowsHost*)GetWindowLongPtrW(hwnd, GWLP_USERDATA);
+        if (self) return self->handleMsg(msg, wp, lp);
+        return DefWindowProcW(hwnd, msg, wp, lp);
+    }
+
+    LRESULT handleMsg(UINT msg, WPARAM wp, LPARAM lp) {
+        // WM_APP_* range: cross-thread completions posted via postAppEvent(),
+        // handed back to the app with the id it gave us. What any of them mean
+        // is decided in AppView::onAppEvent() and nowhere here.
+        if (msg >= WM_APP && msg < WM_APP + 16) {
+            owner_->onAppEvent((int)(msg - WM_APP), (intptr_t)wp, (intptr_t)lp);
+            return 0;
+        }
+
+        switch (msg) {
+        case WM_SIZE:
+            // Routine resize (also fires as a side effect of
+            // adaptToCurrentMonitor()'s own SetWindowPos, which already called
+            // notifyResized() itself directly — not repeated here to avoid
+            // telling the renderer "resized" twice for one logical change).
+            owner_->onHostLayoutInvalidated();
+            return 0;
+
+        case WM_HOTKEY:
+            owner_->onHotkey((int)wp);
+            return 0;
+
+        case WM_DISPLAYCHANGE:
+            // Some monitor's resolution/topology changed. The window's own
+            // HMONITOR handle may not change even if its work area did (a
+            // resolution change on the same physical monitor), so re-fit
+            // unconditionally rather than gating on a monitor-handle diff.
+            owner_->adaptToCurrentMonitor();
+            return 0;
+
+        case WM_WINDOWPOSCHANGED: {
+            // Covers the window ending up on a different monitor by any
+            // means (Win+Shift+Arrow, dragging a secondary monitor's taskbar
+            // icon, etc.) — not just snapToEdge(), which stays on the
+            // current monitor by construction anyway.
+            if (!IsIconic(hwnd_)) {
+                HMONITOR mon = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST);
+                if (mon != lastMonitor_) owner_->adaptToCurrentMonitor();
+            }
+            break;  // let DefWindowProc still generate WM_SIZE/WM_MOVE as usual
+        }
+
+        case WM_ERASEBKGND:
+            return 1;
+
+        case WM_SETCURSOR:
+            // Windows re-asks on every move over the client area, and the
+            // window class's own hCursor would win otherwise — answering here
+            // is what makes setCursor() stick. Only the client area: the
+            // frame's resize arrows are DefWindowProc's to draw. A hidden
+            // pointer (the fullscreen art scene) must be re-hidden on every
+            // ask, the same way ArtWindow answers its own WM_SETCURSOR.
+            if (LOWORD(lp) == HTCLIENT) {
+                if (cursorHidden_) { SetCursor(nullptr); return TRUE; }
+                SetCursor(cursor_ ? cursor_ : LoadCursorW(nullptr, IDC_ARROW));
+                return TRUE;
+            }
+            break;
+
+        case WM_PAINT: {
+            // Vulkan (drawFrame(), driven from PlayerWindow::run() while a
+            // frame is pending) owns presentation — just validate the update
+            // region so Windows doesn't keep resending WM_PAINT. Windows
+            // sends this whenever the window is exposed (uncovered by
+            // another window, alt-tab, etc.), independent of our own
+            // invalidate() call sites, so it must still mark a frame dirty.
+            PAINTSTRUCT ps;
+            BeginPaint(hwnd_, &ps);
+            EndPaint(hwnd_, &ps);
+            owner_->onHostExposed();
+            return 0;
+        }
+
+        case WM_TIMER:
+            owner_->onTimer((int)(wp - 1));  // undo timerWinId()'s +1
+            return 0;
+
+        case WM_COMMAND:
+            return 0;  // legacy WM_COMMAND path no longer used
+
+        case WM_MOUSEMOVE:
+            owner_->onMouseMove(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+            return 0;
+
+        case WM_MOUSELEAVE:
+            owner_->onMouseLeave();
+            return 0;
+
+        case WM_LBUTTONDOWN:
+            dragStartX_ = GET_X_LPARAM(lp); dragStartY_ = GET_Y_LPARAM(lp);
+            dragValid_  = true;
+            owner_->onLButtonDown(dragStartX_, dragStartY_);
+            return 0;
+
+        // A drag that has ended. The 4 px here only means "the pointer really
+        // moved"; whether the stroke was long enough to MEAN something is the
+        // app's question (PlayerWindow::onDragEnd), not this file's.
+        case WM_LBUTTONUP:
+            // The plain release goes out FIRST and unconditionally, exactly as
+            // wayland_host does: an app that fires its actions on the release
+            // (PlayerWindow does, so that a drag can be a scroll rather than a
+            // click) has nothing at all without it, and the drag bookkeeping
+            // below is a separate question that may decide the stroke meant
+            // nothing. app_view.hh already promised every host delivers this.
+            owner_->onLButtonUp(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+            if (dragValid_) {
+                const int dx = GET_X_LPARAM(lp) - dragStartX_;
+                const int dy = GET_Y_LPARAM(lp) - dragStartY_;
+                dragValid_ = false;
+                if (std::abs(dx) > 4 || std::abs(dy) > 4) owner_->onDragEnd(dx, dy);
+            }
+            return 0;
+
+        case WM_LBUTTONDBLCLK:
+            owner_->onLButtonDblClk(GET_X_LPARAM(lp), GET_Y_LPARAM(lp));
+            return 0;
+
+        // The two thumb buttons. Unlike every other mouse message these are
+        // multiplexed onto one WM_, with the button in the HIWORD of wParam,
+        // and they want TRUE rather than 0 returned (see the XBUTTON docs).
+        case WM_XBUTTONDOWN: {
+            WORD btn = GET_XBUTTON_WPARAM(wp);
+            if (btn == XBUTTON1)      owner_->onNavBack();
+            else if (btn == XBUTTON2) owner_->onNavForward();
+            return TRUE;
+        }
+
+        case WM_MOUSEWHEEL: {
+            // WM_MOUSEWHEEL delivers SCREEN coordinates (the one mouse
+            // message that does) — convert to client before hit-testing,
+            // matching every other mouse message onMouseWheel's siblings
+            // already receive.
+            POINT pt{ GET_X_LPARAM(lp), GET_Y_LPARAM(lp) };
+            ScreenToClient(hwnd_, &pt);
+            owner_->onMouseWheel(pt.x, pt.y, GET_WHEEL_DELTA_WPARAM(wp));
+            return 0;
+        }
+
+        case WM_CHAR:
+            owner_->onCharPortable((uint32_t)wp);
+            return 0;
+
+        case WM_KEYDOWN:
+            owner_->onKeyDownPortable((int)wp);
+            return 0;
+
+        case WM_DESTROY:
+            for (int id : hotkeyIds_) UnregisterHotKey(hwnd_, id);
+            hotkeyIds_.clear();
+
+            owner_->shutdown();
+
+            // Destroy the Vulkan surface while hwnd_ is still valid, rather
+            // than waiting for WindowsHost's own destructor (which runs
+            // after DestroyWindow has fully torn down the HWND).
+            vkSurface_.reset();
+
+            PostQuitMessage(0);
+            return 0;
+        }
+        return DefWindowProcW(hwnd_, msg, wp, lp);
+    }
+
+    AppView* owner_ = nullptr;
+
+    // Every id registerHotkey() actually got, so teardown can undo exactly it.
+    std::vector<int> hotkeyIds_;
+    // Where the button went down, for onDragEnd() — see WM_LBUTTONDOWN/UP.
+    int       dragStartX_ = 0, dragStartY_ = 0;
+    bool      dragValid_  = false;
+    HWND      hwnd_  = nullptr;
+    HINSTANCE hInst_ = nullptr;
+    HMONITOR  lastMonitor_ = nullptr;
+    bool      quit_ = false;
+    // Current pointer image, re-asserted from WM_SETCURSOR. cursorId_ is kept
+    // only to collapse repeat calls — LoadCursorW's shared handles are not
+    // owned, so neither field needs releasing. cursorHidden_ is the art
+    // scene's policy and lives alongside so WM_SETCURSOR can re-answer it.
+    HCURSOR   cursor_        = nullptr;
+    LPCWSTR   cursorId_      = nullptr;
+    bool      cursorHidden_  = false;
+
+    std::unique_ptr<Win32SurfaceProvider> vkSurface_;
+    FileAssetReader                       assets_;
+    FileByteReader  dataReader_;
+};
+
+std::unique_ptr<Host> make_host() {
+    return std::make_unique<WindowsHost>();
+}
+
+// ── Windows bootstrap (was main.cpp's WinMain) ──────────────────────────────
+namespace {
+
+// windows.h only declares these behind a high enough _WIN32_WINNT/NTDDI_VERSION,
+// which isn't explicitly set anywhere in this project's CMakeLists — define
+// them ourselves if missing so this compiles regardless of default SDK target.
+#ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
+typedef HANDLE DPI_AWARENESS_CONTEXT;
+#define DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2 ((DPI_AWARENESS_CONTEXT)-4)
+#endif
+
+// Without this, a non-DPI-aware process gets its whole window bitmap-stretched
+// by DWM on any scaled display (125%/150%/200% — the default on most Windows
+// laptops), blurring otherwise-crisp text. Resolved dynamically (rather
+// than via manifest) so it works regardless of the CMake/Ninja build not
+// embedding one.
+void enableDpiAwareness() {
+    HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    if (user32) {
+        using SetCtxFn = BOOL(WINAPI*)(DPI_AWARENESS_CONTEXT);
+        auto setCtx = (SetCtxFn)GetProcAddress(user32, "SetProcessDpiAwarenessContext");
+        if (setCtx && setCtx(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return;
+    }
+    SetProcessDPIAware();
+}
+
+// app_paths hands back UTF-8; every file call below stays WIDE. The narrow
+// _s variants would go through the ANSI codepage and mangle any non-ASCII
+// component — and stateDir() can now sit under a user's home directory, where
+// that is a great deal more likely than it ever was beside the executable.
+std::wstring utf8ToWide(const std::string& s) {
+    int n = MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, nullptr, 0);
+    if (n <= 0) return {};
+    std::wstring w(static_cast<size_t>(n - 1), L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, s.c_str(), -1, w.data(), n);
+    return w;
+}
+
+void openLogFile() {
+    // app_paths::stateDir() (not the exe's own directory) so a read-only
+    // install still gets a log — see app_paths.hh. Identical to the old path
+    // unless MATRIX_STATE_HOME was defined at build time.
+    std::wstring logPath = utf8ToWide(app_paths::stateDir()) + APP_SHELL_LOG_NAME_W L".log";
+    FILE* outFp = nullptr; _wfreopen_s(&outFp, logPath.c_str(), L"w", stdout);
+    FILE* errFp = nullptr; _wfreopen_s(&errFp, logPath.c_str(), L"a", stderr);
+    setvbuf(stdout, nullptr, _IONBF, 0);
+    setvbuf(stderr, nullptr, _IONBF, 0);
+}
+
+// Previously, an unhandled exception just killed the process with nothing
+// recorded anywhere — matrix_player.log would simply stop mid-stream, no
+// exception code, no clue which thread or address. This writes a minidump
+// (loadable in WinDbg/Visual Studio for a full multi-thread stack trace)
+// next to the log, and logs the exception code/address as the log's last
+// line, before letting the crash proceed exactly as it did before.
+LONG WINAPI crashHandler(EXCEPTION_POINTERS* info) {
+    printf("[Crash][ERROR] Unhandled exception 0x%08X at address %p\n",
+           (unsigned)info->ExceptionRecord->ExceptionCode,
+           info->ExceptionRecord->ExceptionAddress);
+    fflush(stdout);
+
+    // Beside the log, for the same reason — the exe's directory may be
+    // read-only, and a crash dump that cannot be written is no dump at all.
+    std::wstring dumpPath = utf8ToWide(app_paths::stateDir()) + APP_SHELL_LOG_NAME_W L"_crash.dmp";
+
+    HANDLE hFile = CreateFileW(dumpPath.c_str(), GENERIC_WRITE, 0, nullptr,
+                                CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (hFile != INVALID_HANDLE_VALUE) {
+        MINIDUMP_EXCEPTION_INFORMATION mei{};
+        mei.ThreadId = GetCurrentThreadId();
+        mei.ExceptionPointers = info;
+        mei.ClientPointers = FALSE;
+        MiniDumpWriteDump(GetCurrentProcess(), GetCurrentProcessId(), hFile,
+                           MiniDumpNormal, &mei, nullptr, nullptr);
+        CloseHandle(hFile);
+        printf("[Crash][ERROR] Minidump written to %ls\n", dumpPath.c_str());
+        fflush(stdout);
+    }
+
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+} // namespace
+
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
+    enableDpiAwareness();
+    openLogFile();
+    SetUnhandledExceptionFilter(crashHandler);
+    // Raise system timer resolution to 1 ms for the app lifetime so any
+    // Sleep()/WaitForSingleObject() in audio paths (notably the pre-buffer
+    // wait in PlayerWindow::onPlay) doesn't get rounded to ~15.6 ms.
+    timeBeginPeriod(1);
+    CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+
+    // __argc/__argv rather than the LPSTR above: WinMain is handed the command
+    // line UNPARSED and without argv[0], while the CRT has already done the
+    // splitting for its own main(). Using it means an app sees exactly the same
+    // argc/argv shape on all three platforms.
+    int rc = app_shell_main(__argc, __argv);
+
+    CoUninitialize();
+    timeEndPeriod(1);
+    return rc;
+}
+\end{lstlisting}
+\end{document}

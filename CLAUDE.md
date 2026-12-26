@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+> REFACTOR 2026-12-26 (supersedes the table below where they differ): `src_VkCanvasLbLaw` is now ONLY essential code + `LICENSE` + `ESSENCE.tex`. `core/` was flattened to the root (`base/ gpu/ text/ ...`), `platform/{linux,windows,android}` and `app_shell/os` (Host implementations, Java) are no longer in `src_`: they are glue, written as recipes in `recipes/` (`RECIPE_LINUX_WAYLAND.tex`, `RECIPE_WINDOWS_WIN32.tex`, `RECIPE_ANDROID.tex`; render with lualatex) with runnable working copies in `test_VkCanvasLbLaw/glue/<platform>`. `core/capture` -> `test_VkCanvasLbLaw/capture`, `ui/demo` -> `test_VkCanvasLbLaw/examples/ui/demo`. The font engine is the submodule `src_VulkanFontEngine` of `src_VkCanvasLbLaw` (root CMakeLists; no `core/`); the min-text-size tool is in `test_VulkanFontEngine/tools/min_text_size`. See `ESTRUCTURA.tex` for the full path map.
+>
 > SPLIT LAYOUT (2026-12-25). vulkan_canvas_engine (vk_canvas) is now THREE sibling repositories, none inside another:
 > `src_VkCanvasLbLaw` (engine only: root CMakeLists, `core/`, `ui/`, `app_shell/`, `platform/`, `first_party/`, `shaders_src/`, `cmake/`, `wip/` code, LICENSE),
 > `test_VkCanvasLbLaw` (tests, probes, benchmarks, fuzzers, size probes, `tools/audit.sh`, `tools/check_deps.py`, the top-level CMakeLists that builds and registers every test),

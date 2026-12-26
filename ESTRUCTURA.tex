@@ -1,18 +1,28 @@
-\documentclass{article}
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}
+\newcommand{\code}[1]{\texttt{#1}}
 \begin{document}
-\section*{vulkan-canvas-engine: repository structure}
-Every project has three repositories: source (code and license only), tests and documentation.
-\begin{itemize}
-\item \texttt{src_VkCanvasLbLaw}: main source (portable code and the default Linux build);
-\item \texttt{test_VkCanvasLbLaw}: tests, examples, prototypes and demonstration applications (not products);
-\item \texttt{doc_VkCanvasLbLaw}: documentation.
-\item \texttt{src_android_VkCanvasLbLaw}: platform repository, mounted as a git submodule of \texttt{src_VkCanvasLbLaw} at \texttt{platform/android} (same path as before, so no build path changed).
-\item \texttt{src_linux_VkCanvasLbLaw}: platform repository, mounted as a git submodule of \texttt{src_VkCanvasLbLaw} at \texttt{platform/linux} (same path as before, so no build path changed).
-\item \texttt{src_windows_VkCanvasLbLaw}: platform repository, mounted as a git submodule of \texttt{src_VkCanvasLbLaw} at \texttt{platform/windows} (same path as before, so no build path changed).
+\section*{VkCanvasLbLaw: repository structure (updated 2026-12-26)}
+Three sibling repositories, none inside another:
+\begin{itemize}[nosep]
+\item \code{src\_VkCanvasLbLaw}: ONLY the essential engine (modules \code{geom color paint base input layout draw gpu text ui}, \code{app\_shell} portable part, \code{shaders\_src}, \code{cmake}, \code{first\_party/img\_decode\_kit}), \code{LICENSE}, \code{ESSENCE.tex}, and the submodule \code{src\_VulkanFontEngine} (text). There is no \code{core/} folder and no platform code.
+\item \code{test\_VkCanvasLbLaw}: tests, probes, benchmarks, fuzzers, tools, the headless \code{capture/} runner, the UI demo \code{examples/ui/demo}, the runnable working copies of the platform glue in \code{glue/\{linux,windows,android\}}, and the top-level build of everything.
+\item \code{doc\_VkCanvasLbLaw}: documentation, Lean proofs, baselines, and the platform recipes in \code{recipes/}: \code{RECIPE\_LINUX\_WAYLAND.tex}, \code{RECIPE\_WINDOWS\_WIN32.tex}, \code{RECIPE\_ANDROID.tex} (what to implement, exact calls, order, and every file verbatim; render with \code{lualatex}).
 \end{itemize}
-Moved to the test repository because it is not a product: wip/ (work in progress).
-To build a platform, initialise its submodule (\texttt{git submodule update --init <path>}) and build from that folder; a clone without submodules contains no code of other platforms.
-\paragraph{Windows status.} The author dropped Windows for now (2026-12-26). The \texttt{src_windows_*} repositories and folders stay as an \textbf{incomplete structure}: nothing there is built, tested or maintained, and nothing was deleted. Do not treat it as supported.
+The old platform repositories \code{src\_linux\_VkCanvasLbLaw}, \code{src\_windows\_VkCanvasLbLaw}, \code{src\_android\_VkCanvasLbLaw} are no longer submodules of the essential repository (they stay untouched on GitHub as delete candidates). Their code was copied (never moved) to \code{test\_VkCanvasLbLaw/glue} and into the recipes.
+\subsection*{Old path to new location}
+\begin{tabular}{ll}
+\code{core/<module>/...} & \code{<module>/...} (root of \code{src\_})\\
+\code{core/capture/} & \code{test\_VkCanvasLbLaw/capture/}\\
+\code{ui/demo/} & \code{test\_VkCanvasLbLaw/examples/ui/demo/}\\
+\code{first\_party/img\_decode\_kit/core/} & \code{first\_party/img\_decode\_kit/}\\
+\code{platform/linux/} & \code{test\_VkCanvasLbLaw/glue/linux/}, recipe \code{RECIPE\_LINUX\_WAYLAND.tex}\\
+\code{platform/windows/} & \code{test\_VkCanvasLbLaw/glue/windows/}, recipe \code{RECIPE\_WINDOWS\_WIN32.tex}\\
+\code{platform/android/} & \code{test\_VkCanvasLbLaw/glue/android/}, recipe \code{RECIPE\_ANDROID.tex}\\
+\code{app\_shell/os/\{wayland,win32,android,...\}\_host.cc}, \code{idle\_sample.cc} & \code{test\_VkCanvasLbLaw/glue/<platform>/}\\
+\code{app\_shell/platform/android/java/} & \code{test\_VkCanvasLbLaw/glue/android/app\_shell/java/}\\
+\code{app\_shell/dev/ui\_min\_text\_size.gen.h.in} & \code{test\_VkCanvasLbLaw/tools/app\_shell\_dev/}\\
+\code{\$\{FONT\_ENGINE\_DIR\}/core}, \code{.../tools/min\_text\_size} & \code{\$\{FONT\_ENGINE\_DIR\}} (root), \code{test\_VulkanFontEngine/tools/min\_text\_size}\\
+\end{tabular}
+\paragraph{Windows status.} Windows is on hold (certificates). The Windows recipe and glue are a reference copy that was never part of a public application; nothing there is maintained.
 \end{document}
