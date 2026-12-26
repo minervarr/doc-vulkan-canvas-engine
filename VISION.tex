@@ -1,0 +1,162 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Vision}\label{vision}
+
+Status: canonical, 2026-10-31. The phased plan and current position live in
+\href{ROADMAP.md}{\texttt{ROADMAP.md}}.
+
+\subsection{Mission}\label{mission}
+
+Build a framework that lets an application be written once and run as a real
+program on Windows, Linux/Wayland and Android --- and make that framework small
+enough, clear enough and tested enough that a new engineer or AI can audit it
+from zero.
+
+Three layers, one direction of dependency:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{core/}} --- how it looks: Vulkan device/swapchain, canvas, text, images,
+  shapes, input primitives, geometry and small data structures.
+\item
+  \textbf{\texttt{ui/}} --- how a screen is composed: theme tokens, type hierarchy, layout
+  helpers, widgets, focus and per-frame UI state. Not required to use the
+  engine; never includes Vulkan or a platform SDK.
+\item
+  \textbf{\texttt{app\_shell}} --- how it runs: window, event loop, platform hosts, paths,
+  orientation, crash handling and lifecycle.
+\end{itemize}
+
+The framework is not the product. Its consumers are apps (Matrix Player, UI
+Demo, VideoPlayer and the next one). API decisions favour the next consumer,
+not the current demo or the first app.
+
+\subsection{Quality goals}\label{quality-goals}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Auditable from zero.} Every feature can be traced from \texttt{docs/} to a
+  module, its public contract, its test and its owner without tribal knowledge.
+\item
+  \textbf{Test-driven.} Pure logic has CPU-only tests; GPU paths have headless
+  probes; every bug fix starts with a failing test. Refactors are
+  behaviour-preserving and proven by tests, not inspection.
+\item
+  \textbf{Remarkable performance, measured.} No performance claim without a
+  baseline. Steady-state UI must not allocate per frame. The fast paths stay:
+  SDF shapes for primitives, per-size coverage atlases for text, a lazy compute rasterizer, two
+  frames in flight where the path allows it.
+\item
+  \textbf{Stability and reliability by construction.} Owned Vulkan objects have
+  explicit ownership, checked results, validation-clean teardown, and tested
+  recovery paths (resize, minimize, surface loss, device loss, HDR downgrade).
+\item
+  \textbf{Pay for what you use.} Unused subsystems must not tax an app\textquotesingle s binary,
+  startup, memory or build time. This is an engineering property, not a code
+  generator trick.
+\item
+  \textbf{One canonical place per fact.} Code comments state invariants and
+  contracts; rationale lives in \texttt{docs/decisions/}. Agent files and docs must
+  not contradict each other.
+\end{enumerate}
+
+\subsection{Principles}\label{principles}
+
+\begin{itemize}
+\tightlist
+\item
+  Keep \texttt{core/} portable. Platform needs go through \texttt{core/gpu/platform.hh}; the two
+  guarded exceptions (\texttt{log.hh}, \texttt{renderer.hh}\textquotesingle s Android camera half) are
+  documented and scheduled for removal in Phase 1.
+\item
+  Prefer a small explicit interface over a clever abstraction. A boundary that
+  cannot be tested is not a boundary.
+\item
+  One file, one subsystem. The linker\textquotesingle s object-file granularity should match
+  the auditor\textquotesingle s mental model.
+\item
+  Keep the fast path fast and the fallback obvious. Never silently truncate
+  geometry; grow or fail loudly.
+\item
+  A failure must be observable: checked Vulkan results, validation layers in
+  Debug, recovery paths that report rather than crash.
+\item
+  Move unported code to \texttt{wip/}; never leave it in a compiled directory. Do not
+  delete history --- move it and document what porting would require.
+\end{itemize}
+
+\subsection{Non-goals}\label{non-goals}
+
+\begin{itemize}
+\tightlist
+\item
+  A QML-style runtime UI language.
+\item
+  A source generator that forks or rewrites framework internals per app.
+\item
+  A wholesale public-API rewrite for style before the boundaries and tests are
+  in place.
+\item
+  Retaining every historical behaviour that blocks a clean boundary. A
+  compatibility shim may last one release, then is removed deliberately.
+\end{itemize}
+
+\end{document}

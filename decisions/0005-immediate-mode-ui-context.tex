@@ -1,0 +1,149 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{\texorpdfstring{0005 --- Immediate-mode \texttt{ui::Context} with toolkit-owned state}{0005 --- Immediate-mode ui::Context with toolkit-owned state}}\label{0005--immediate-mode-uicontext-with-toolkit-owned-state}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+The widget layer was a set of functions whose callers threaded hover, active,
+focus, scroll and text-edit state through every signature. A screen therefore
+repeated the same state-holding boilerplate, and the same screen could not be
+driven without a window. The theme was a hardcoded \texttt{col::} palette, and the type
+scale lived in \texttt{App\_shell} behind a build-generated header, so the shell could
+not build standalone.
+
+Two directions were possible: a retained widget tree (Qt/QML-like) or an
+immediate-mode toolkit over the existing \texttt{Canvas}/\texttt{FrameInput} model.
+
+\subsection{Decision}\label{decision}
+
+A screen is a function \texttt{void\ draw(ui::Context\&)}. \texttt{ui::Context} binds one
+frame\textquotesingle s \texttt{Canvas}, \texttt{FrameInput}, a \texttt{Theme}, a \texttt{TypeScale} and a persistent
+\texttt{StateStore}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{ui::Id} (stable FNV hash) keys per-widget hot/active/focus/scroll and
+  per-field text-edit state.
+\item
+  \texttt{StateStore::beginFrame()} clears transient hot flags and focus-order
+  registrations; held state survives. \texttt{endFrame()} applies Tab/Shift+Tab focus
+  movement, Escape blur and pointer-release cleanup.
+\item
+  Widgets are stateless functions over the context (\texttt{ui::toggle(ctx,\ id,\ …)}).
+  They do not own app values; the app keeps its bools, indices and models.
+\item
+  Theme is data: colour roles, spacing, strokes, radius, density, with dark and
+  light presets and copy-and-override tokens. \texttt{col::} remains the default dark
+  palette, not a global hardcoded design.
+\item
+  Type hierarchy is one scale with a legibility floor; caption/secondary/body/
+  title/header are roles. The floor is an app argument, not a generated header
+  (ADR 0009).
+\item
+  \texttt{ui/} contains no Vulkan, no \texttt{gpu/} header and no \texttt{Renderer}; it draws through
+  \texttt{Canvas} and reads \texttt{FrameInput}. The legacy \texttt{widgets::} API remains for source
+  compatibility.
+\end{itemize}
+
+The toolkit ships a CPU-testable demo screen (\texttt{ui/demo/settings\_screen.*}) that
+uses only app values plus \texttt{ui::Context}; \texttt{context\_demo\_test} drives it headlessly.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  Apps stop hand-wiring interaction state, and a screen is testable without a
+  window or a GPU.
+\item
+  There is no retained scene graph, no retained widget allocation per frame and
+  no runtime UI parser. The immediate-mode model and its allocation behaviour
+  stay visible.
+\item
+  Per-frame state is keyed by \texttt{Id}, so duplicate IDs in one screen alias state;
+  IDs must be stable across frames. This is the main authoring rule.
+\item
+  The declarative screen description mentioned as optional in Phase 5 is not
+  implemented. If wanted, it must be a data layer interpreted by \texttt{ui/}, opt-in,
+  with a compiled-in table for release --- not a source generator (ADR 0004).
+\item
+  Focus order is registration order within a frame; a screen that conditionally
+  hides widgets changes the tab order unless it registers placeholders.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Retained widget tree.} It duplicates state ownership (app value vs widget
+  node), needs a lifetime/allocation model, and makes the CPU-only test path
+  heavier. The engine\textquotesingle s frame model is already immediate.
+\item
+  \textbf{QML-style runtime language.} A parser and binding engine would become a
+  second implementation to audit, and the roadmap explicitly lists it as a
+  non-goal for this phase.
+\item
+  \textbf{Keep state in every widget signature.} That is the boilerplate this
+  decision removes; it also makes headless testing awkward.
+\end{itemize}
+
+\end{document}

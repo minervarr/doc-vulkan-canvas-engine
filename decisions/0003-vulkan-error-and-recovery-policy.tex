@@ -1,0 +1,191 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0003 --- Checked Vulkan calls, partial-init teardown and recovery states}\label{0003--checked-vulkan-calls-partial-init-teardown-and-recovery-states}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+Initialisation mixed exceptions with unchecked \texttt{vkCreate*} calls. A failure
+could leave a half-initialised renderer, and several layers treated "could not
+create" as "quietly disable": the result was a renderer that ran but drew
+nothing, with no diagnostic. Destructors and hot paths had no consistent policy
+for a \texttt{VkResult} that is not part of the swapchain protocol.
+
+Enabling the validation layer made three real defects visible, so the policy is
+also what keeps those fixed:
+
+\begin{itemize}
+\tightlist
+\item
+  Slang\textquotesingle s default SPIR-V 1.5 modules were invalid on the Vulkan 1.1 instance;
+  the build now pins SPIR-V 1.3 (Slang → GLSL → glslang).
+\item
+  \texttt{shaderDrawParameters} was used by the shaders but not requested; it is now
+  enabled when the device reports it.
+\item
+  The capture path reused an image index across a swapchain rebuild; the index
+  is reset with the swapchain it belongs to.
+\end{itemize}
+
+\subsection{Decision}\label{decision}
+
+Every Vulkan call that returns \texttt{VkResult} and is not part of the swapchain
+protocol goes through one of three macros in \texttt{core/gpu/vk\_check.hh}:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Macro & On failure & Used for \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{VCE\_VK\_CHECK} & log with file/line, \texttt{abort()} & invariants and teardown, where continuing would touch a half-built object \\
+\texttt{VCE\_VK\_CHECK\_THROW} & log, throw \texttt{std::runtime\_error} & constructors and init paths the caller can unwind \\
+\texttt{VCE\_VK\_CHECK\_OR(expr,\ action)} & log, run \texttt{action} (usually \texttt{return\ false}) & runtime upload/allocation paths that can degrade to a smaller frame \\
+\end{longtable}
+}
+
+Calls whose result is part of the protocol --- \texttt{vkAcquireNextImageKHR},
+\texttt{vkQueuePresentKHR}, and the surface/device-loss family --- are classified with
+\texttt{vce\_vk\_classify()} and handled explicitly. \texttt{vkGetFenceStatus} is a query;
+\texttt{VK\_NOT\_READY} is normal.
+
+Initialisation is all-or-nothing: the constructor catches, calls the same
+idempotent \texttt{cleanup()} the destructor uses, and rethrows. Teardown is the reverse
+of creation and every destroy is null-checked. A memory-type lookup returns
+\texttt{UINT32\_MAX} when nothing matches; index 0 is a real type and is not used as
+"not found".
+
+Recovery states are values, not exceptions from a destructor or a per-frame
+call:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{VK\_SUBOPTIMAL\_KHR} → recreate the swapchain at the next safe point.
+\item
+  \texttt{VK\_ERROR\_OUT\_OF\_DATE\_KHR} → recreate and retry the acquire once.
+\item
+  \texttt{VK\_ERROR\_SURFACE\_LOST\_KHR} → \texttt{surfaceLost()}; \texttt{draw()} stops until
+  \texttt{recreate\_surface()}.
+\item
+  \texttt{VK\_ERROR\_DEVICE\_LOST} → \texttt{deviceLost()}; \texttt{draw()} stops; the caller destroys
+  and rebuilds the renderer.
+\item
+  Allocation/upload failure → log and skip or shrink the draw.
+\end{itemize}
+
+\texttt{recreate\_surface()} keeps the instance, device, pipelines, atlas and textures;
+it rebuilds only surface, swapchain, framebuffers and command buffers. It
+refuses to run after device loss, and it reports an incompatible
+format/colour-space change instead of guessing.
+
+No per-frame path calls \texttt{vkQueueWaitIdle} unless the caller explicitly asked for
+a synchronous operation. Texture upload uses a fence and a deferred reaper; see
+ADR 0008.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  A failed construction cannot leave a \texttt{Renderer} that exists but is invalid.
+\item
+  A failure in a teardown invariant aborts instead of corrupting state; a
+  failure in a runtime allocation degrades the frame.
+\item
+  The validation stage in \texttt{tools/audit.sh} is a gate, not a report: any \texttt{VUID-}
+  or \texttt{Validation\ Error} in the four GPU binaries fails the audit.
+\item
+  \texttt{vk\_result\_test} pins the classifier; \texttt{renderer\_lifecycle\_test} exercises
+  surface loss, resize, minimize and repeated create/destroy. Device loss cannot
+  be injected without \texttt{VK\_EXT\_device\_fault}; that limitation is recorded in
+  \texttt{docs/RELIABILITY.md}.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Exceptions everywhere.} Vulkan errors occur in per-frame code and
+  destructors; throwing there changes control flow and can terminate.
+\item
+  \textbf{\texttt{abort()} everywhere.} A failed upload should shrink a frame, not kill the
+  app.
+\item
+  \textbf{Silent degradation.} This was the original behaviour and it produced black
+  screens with healthy frame rates and empty logs.
+\end{itemize}
+
+\end{document}

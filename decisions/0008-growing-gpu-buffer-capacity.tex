@@ -1,0 +1,186 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0008 --- Growing GPU buffers instead of silent truncation}\label{0008--growing-gpu-buffers-instead-of-silent-truncation}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+The text and SDF-shape vertex buffers started at fixed capacities and clamped
+overflow:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ControlFlowTok{if} \OperatorTok{(}\NormalTok{verts }\OperatorTok{\textgreater{}}\NormalTok{ kMaxMsdfVerts}\OperatorTok{)}\NormalTok{ verts }\OperatorTok{=}\NormalTok{ kMaxMsdfVerts}\OperatorTok{;}
+\end{Highlighting}
+\end{Shaded}
+
+Two failure modes followed:
+
+\begin{itemize}
+\tightlist
+\item
+  The clamp was not quad-aligned. 16,384 is not a multiple of the 6 vertices in a
+  glyph quad, so one malformed triangle was left with a halfway UV. A dense
+  screen at high resolution reaches \textasciitilde2,730 glyphs easily; "the text stops halfway
+  down the page" was a real ceiling.
+\item
+  Bitmap UI text (Terminus, one rect per pixel-run) hit the 2,048-quad shape
+  ceiling after a few dozen letters, so later rows and everything drawn after
+  them vanished mid-glyph.
+\end{itemize}
+
+The same pattern existed in texture creation: a synchronous \texttt{vkQueueWaitIdle}
+per upload and per destroy made grid-art streaming hitch while scrolling.
+
+\subsection{Decision}\label{decision}
+
+\textbf{Vertex buffers grow by doubling, quad-aligned.} \texttt{ensureMsdfVboCapacity()} and
+\texttt{ensureShapeVboCapacity()} start at 16,384 vertices and 6×2,048 vertices
+respectively, double until the frame fits, and round the capacity down to a whole
+quad or glyph. They are called only after the frame slot\textquotesingle s fence has been waited
+on, so the old buffer is no longer in flight when it is unmapped and destroyed.
+Per-frame slots keep their capacity; the buffer never shrinks, so the working-set
+high-water mark is paid once rather than reallocated every frame. Allocation
+failure is logged and returns false; the frame is skipped or reduced, never
+half-written.
+
+\textbf{The atlas re-uploads only dirty pages.} \texttt{updateMsdfAtlasPages()} packs the
+pages the font reports as changed into one staging buffer, keeps the image, view,
+sampler, descriptor set and pipeline, and copies each page to its real array
+layer. A lazy glyph bake therefore does not rebuild the pipeline.
+
+\textbf{Texture lifetime is deferred, not synchronised.} \texttt{create\_texture()} submits
+its upload with a fence rather than \texttt{vkQueueWaitIdle}; same-queue submission
+order already guarantees the upload lands before any later frame samples it.
+\texttt{destroy\_texture()} unlinks the handle; \texttt{collectGarbage(queueDrained)} does the
+actual Vulkan destruction once every command buffer that could bind it has
+finished. \texttt{queueDrained=true} means the caller has just proven all previously
+submitted work finished (\texttt{draw()} after its frame-fence wait, \texttt{cleanup()} after
+device idle). With \texttt{queueDrained=false}, only fence-signalled upload staging is
+reclaimed. This removed a full idle wait per create and per destroy.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  Capacity tracks the largest frame seen; a scene that later shrinks keeps the
+  larger allocation for the process lifetime. This is the deliberate trade: no
+  per-frame reallocation and no mid-glyph truncation.
+\item
+  The initial capacity is not a limit. A caller does not need to size anything.
+\item
+  A failed growth returns false; the draw path must treat it as "skip this
+  frame", not as "draw a truncated frame".
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Clamp at the ceiling.} It silently corrupts or drops content, which is
+  worse than a skipped frame.
+\item
+  \textbf{Exact-size reallocation.} A scene that creeps past capacity one glyph at a
+  time would reallocate every frame.
+\item
+  \textbf{\texttt{vkQueueWaitIdle} on upload/destroy.} It serialises the render loop and was
+  the measured streaming hitch.
+\end{itemize}
+
+\end{document}

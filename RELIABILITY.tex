@@ -1,0 +1,326 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Reliability}\label{reliability}
+
+Status: canonical, 2026-10-31 (Phase 3). This file records the ownership,
+failure, recovery and threading contracts the renderer is built to, and the
+checks that prove them.
+
+\subsection{Checked Vulkan calls}\label{checked-vulkan-calls}
+
+Every Vulkan call with a \texttt{VkResult} goes through one of three policies from
+\texttt{core/gpu/vk\_check.hh} (rationale and rejected alternatives:
+\href{decisions/0003-vulkan-error-and-recovery-policy.md}{ADR 0003}):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Macro & On failure & Use for \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{VCE\_VK\_CHECK(expr)} & log + \texttt{abort()} & invariants and teardown, where continuing would run a half-built object \\
+\texttt{VCE\_VK\_CHECK\_THROW(expr)} & log + \texttt{std::runtime\_error} & constructors and init paths the caller can unwind \\
+\texttt{VCE\_VK\_CHECK\_OR(expr,\ action)} & log + \texttt{action} (usually \texttt{return\ false}) & runtime allocation/upload paths that degrade to a smaller frame \\
+\end{longtable}
+}
+
+Calls whose result is part of the swapchain protocol are \textbf{not} wrapped:
+\texttt{vkAcquireNextImageKHR} and \texttt{vkQueuePresentKHR} are classified with
+\texttt{vce\_vk\_classify()} into \texttt{Success}, \texttt{Suboptimal}, \texttt{OutOfDate}, \texttt{SurfaceLost},
+\texttt{DeviceLost} or \texttt{Error}, and handled in the matrix below. \texttt{vkGetFenceStatus}
+is a query (\texttt{VK\_NOT\_READY} is normal), not an error.
+
+\texttt{docs/TESTING.md} records the checks; \texttt{vk\_result\_test} pins the classifier.
+
+\subsection{Ownership and teardown}\label{ownership-and-teardown}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{Renderer}, \texttt{OverlayRasterizer}, \texttt{ImageLayer} own Vulkan handles. Copy
+  construction and assignment are deleted; \texttt{owner\_semantics\_test} fails the
+  build if that changes.
+\item
+  \texttt{Renderer::Impl} is a pimpl. It has exactly one destructor path (\texttt{cleanup()}),
+  also used by the constructor\textquotesingle s catch block, so a throw after
+  \texttt{vkCreateInstance} destroys everything created before it. There is no
+  half-initialized \texttt{Renderer} in circulation.
+\item
+  Teardown order is the reverse of creation: device idle, subsystem cleanup
+  (overlay, image layer, atlas, shapes), sync objects, command pool,
+  swapchain resources, render passes, device, surface, instance.
+\item
+  Every destroy is null-checked. \texttt{destroy\_swapchain\_resources()} also resets
+  \texttt{last\_drawn\_image\_index\_}, because that index belongs to the swapchain being
+  destroyed (the capture path reuses it while present is disabled).
+\item
+  Memory type lookup returns \texttt{UINT32\_MAX} when nothing matches. Index 0 is a
+  real type; using it as a "not found" value was a silent invalid bind and is
+  gone.
+\item
+  Shader-load failure is reported: \texttt{OverlayRasterizer::init()} and
+  \texttt{ImageLayer::init()} return \texttt{false} and the \texttt{Renderer} constructor throws.
+  A renderer either draws or fails loudly; it does not silently draw nothing.
+\end{itemize}
+
+\subsection{Recovery matrix}\label{recovery-matrix}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Event & Detected by & Renderer action & Host action \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Resize (gradual) & \texttt{VK\_SUBOPTIMAL\_KHR} on acquire/present & recreate swapchain & none \\
+Resize (jump) & \texttt{notifyResized()} & recreate swapchain immediately & call it before the next frame \\
+Minimize (0x0) & \texttt{SurfaceProvider::extent()} & no-op; keep last frame & none \\
+Swapchain out of date & acquire/present & recreate in the same \texttt{draw()}, retry acquire once & none \\
+Surface lost & acquire/present & \texttt{surfaceLost()} = true; \texttt{draw()} stops & \texttt{recreate\_surface()} once the window exists \\
+Surface regained, incompatible format & \texttt{recreate\_surface()} & returns \texttt{false}, leaves \texttt{surfaceLost()} set & destroy and rebuild the \texttt{Renderer} \\
+Device lost & wait/reset/submit/acquire/present & \texttt{deviceLost()} = true; \texttt{draw()} stops & destroy and rebuild the \texttt{Renderer} \\
+Allocation/upload failure & \texttt{VCE\_VK\_CHECK\_OR} & log, skip the draw or shrink it & none \\
+\end{longtable}
+}
+
+\texttt{recreate\_surface()} keeps the instance, device, pipelines, glyph atlas and
+uploaded textures; only the surface, swapchain, framebuffers and command
+buffers are rebuilt. It refuses to run after device loss.
+
+Device loss is not injectable from a test. The policy is covered at the
+classifier level (\texttt{vk\_result\_test}) and the code paths are compiled and
+exercised for surface loss/minimize; a real \texttt{VK\_ERROR\_DEVICE\_LOST} needs
+\texttt{VK\_EXT\_device\_fault} or hardware removal and is verified manually.
+
+\subsection{Thread contract}\label{thread-contract}
+
+\texttt{Renderer} is single-threaded: construction, \texttt{draw()}, \texttt{uploadTextAtlas()},
+\texttt{create\_texture()}, \texttt{destroy\_texture()}, \texttt{readbackLastFrame()},
+\texttt{notifyResized()}, \texttt{recreate\_surface()} and destruction must all happen on the
+thread that owns the render loop. The command pool, queue and swapchain are not
+guarded.
+
+The deliberate cross-thread entry points are:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{update\_external\_frame()} / \texttt{update\_camera\_frame()}: take the producer\textquotesingle s
+  mutex around the pending handle and release callback. Safe to call from a
+  decode/camera thread.
+\item
+  \texttt{set\_frame\_waker()}: publishes a pointer; call it before the producer thread
+  starts.
+\item
+  \texttt{consume\_frame\_ready()}: atomic exchange; safe from the render loop.
+\item
+  \texttt{set\_external\_colour()}, \texttt{set\_external\_rotation()},
+  \texttt{set\_external\_visible\_size()}, \texttt{set\_external\_transfer()},
+  \texttt{set\_external\_pixel\_aspect()}: configuration only, before the first frame
+  that consumes the external image. \texttt{set\_external\_colour()} is ignored loudly
+  after the conversion object exists.
+\end{itemize}
+
+\texttt{SurfaceProvider::extent()} is called from the render thread (\texttt{draw()},
+\texttt{notifyResized()}, \texttt{recreate\_surface()}). \texttt{SurfaceProvider::create()} is called
+during construction and in \texttt{recreate\_surface()}, always on that same thread.
+\texttt{AssetReader::read()} is called during construction and texture/glyph upload;
+implementations may be called from the render thread only.
+
+\subsection{Platform contract}\label{platform-contract}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{SurfaceProvider} owns the native window; the renderer never sees it. A 0x0
+  extent means "no drawable right now", not an error. After the platform
+  destroys and recreates the window, call \texttt{recreate\_surface()}; do not keep the
+  old surface handle.
+\item
+  \texttt{FrameWaker::wake()} must be safe to call from any thread and must not block.
+\item
+  Assets are addressed by relative paths (\texttt{shaders/foo.spv}); the provider may
+  resolve them from an APK, the executable directory or memory.
+\item
+  The engine asks for a Vulkan 1.1 instance/device. Shaders are compiled to
+  SPIR-V 1.3 (Slang → GLSL → glslang) because Slang\textquotesingle s direct SPIR-V emission
+  targets 1.5, which a 1.1 instance rejects. The device enables
+  \texttt{shaderDrawParameters} when supported and \texttt{samplerAnisotropy},
+  \texttt{shaderStorageImageReadWithoutFormat} and
+  \texttt{shaderStorageImageWriteWithoutFormat} only when the device reports them.
+\item
+  One output target per process: \texttt{resolve\_output\_target()} runs once, before
+  the first swapchain, because the render pass and every pipeline bake it in.
+  Changing HDR mode at runtime requires destroying and rebuilding the renderer.
+\end{itemize}
+
+\subsection{Checks}\label{checks}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{Vk\_Canvas\_Lb\_LAW/tools/audit.sh}
+\end{Highlighting}
+\end{Shaded}
+
+runs, in order:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  dependency and source inventory (\texttt{tools/check\_deps.py})
+\item
+  Debug build + header self-containment + all CTest entries
+\item
+  validation-layer build (\texttt{VCE\_VK\_VALIDATION=ON}), every GPU binary, failing on
+  any \texttt{VUID-} or \texttt{Validation\ Error}
+\item
+  ASan+UBSan build (\texttt{VCE\_DEV\_SANITIZE=ON}), full CTest with leak detection on
+\item
+  soak: \texttt{gpu\_smoke\_test} and \texttt{renderer\_lifecycle\_test} repeated \texttt{VK\_AUDIT\_SOAK}
+  times (default 5)
+\item
+  libFuzzer: \texttt{utf8\_fuzz}, \texttt{text\_buffer\_fuzz}, \texttt{html\_strip\_fuzz} and
+  \texttt{utf16\_fuzz} (source in \texttt{app\_shell/dev/fuzz}, built by \texttt{dev/fuzz/}), each for
+  \texttt{VK\_AUDIT\_FUZZ\_SECONDS} (default 5)
+\item
+  \texttt{app\_shell} build, header check and tests, now part of the same dev tree
+\end{enumerate}
+
+Stage switches are documented at the top of the script. A skipped stage prints
+why; it is never silently counted as a pass.
+
+Evidence on 2026-10-31 (Intel UHD TGL, Mesa 26.2.4, GCC 16.2.1, Vulkan loader
+1.4.363), re-run after the performance pass and the app\_shell merge: 27/27
+CTest entries pass (23 unit + 4 GPU), validation reports zero issues on all four
+GPU binaries, the sanitizer run is leak-free, the soak passes 5/5, and all four
+fuzz targets run \textasciitilde10\^{}6 inputs each with no crash.
+
+\subsection{Known limitations}\label{known-limitations}
+
+\begin{itemize}
+\tightlist
+\item
+  Android is not compiled in this checkout. \texttt{renderer\_camera.cc} was updated to
+  the same checked-call policy, but the Android build is not part of
+  \texttt{tools/audit.sh}.
+\item
+  The Windows/Android platform CMakeLists compile shaders through
+  \texttt{cmake/VceShaders.cmake}; keep any other consumer\textquotesingle s own Slang invocation in
+  step with the SPIR-V 1.3 requirement.
+\item
+  GPU CI against lavapipe is not wired; the probes run on local hardware.
+\item
+  \texttt{VK\_EXT\_device\_fault}-driven device-loss injection is not implemented.
+\end{itemize}
+
+\end{document}

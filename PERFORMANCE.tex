@@ -1,0 +1,1099 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Performance baseline}\label{performance-baseline}
+
+Status: fifth update, 2026-12-19: a real benchmark scene (\texttt{canvas\_bench}) and
+the measured verdict on three reviewed costs, see "Measured improvements".
+Fourth baseline, 2026-10-31 (post-Phase-6 performance pass). Phase 0
+and Phase 1 numbers remain below as historical references. Phase 4 adds the
+per-feature binary-size table, its budgets and the LTO measurement; the post-6
+pass adds CPU/shader measurements and the measured-zero allocation test. Frame
+numbers are still smoke measurements, not frame-rate claims.
+
+\subsection{Reference machine}\label{reference-machine}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+& \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Date & 2026-10-31 \\
+OS & Linux 7.2.11-arch1-1 x86\_64 \\
+CPU & Intel Core i7-11800H @ 2.30 GHz, 16 threads \\
+GPU & Intel TigerLake-H UHD Graphics + NVIDIA RTX 3050 Mobile (GA107M) \\
+Vulkan ICDs present & \texttt{intel\_icd}, \texttt{intel\_hasvk\_icd}, \texttt{nouveau\_icd} \\
+Vulkan loader & 1.4.363 \\
+Compiler & GCC 16.2.1 20260810 \\
+CMake / Ninja & 4.4.4 / 1.13.2 \\
+Build flags & Debug: \texttt{-g\ -O2}; Release: CMake Release, then the module\textquotesingle s deliberate \texttt{-O2} (see the post-6 section) \\
+Build trees & \texttt{/tmp/opencode/vk-baseline-\{debug,release\}}, \texttt{/tmp/opencode/app-shell-release} \\
+\end{longtable}
+}
+
+This is a laptop with hybrid graphics. Treat absolute numbers as a local
+reference, not a hardware-independent claim. Record the machine with every
+future baseline.
+
+\textbf{Decision (2026-10-31):} this machine is the reference for size and timing
+budgets. Any CI uses lavapipe for deterministic correctness runs only; it is not
+a timing or size baseline, and no timing gate belongs in CI until a real
+benchmark scene exists. The scene now exists (\texttt{canvas\_bench}), but the iGPU\textquotesingle s
+two clock states make a single run unfit for a gate; A/B only.
+
+\subsection{Build and test}\label{build-and-test}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Measurement & Result \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Vk dev configure (Debug) & 0.49 s \\
+Vk dev build (Debug, cold) & 10.6 s \\
+Vk unit tests (11, Debug) & 0.02 s total \\
+app\_shell standalone dev configure (Release) & 1.26 s \\
+app\_shell standalone build (Release, cold) & 4.5 s \\
+app\_shell unit tests (4, Debug; same \texttt{ctest} in the Vk dev tree) & 0.00 s total \\
+\end{longtable}
+}
+
+Commands:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/vk{-}baseline{-}debug }\AttributeTok{{-}G}\NormalTok{ Ninja }\AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Debug}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/vk{-}baseline{-}debug}
+\ExtensionTok{ctest} \AttributeTok{{-}{-}test{-}dir}\NormalTok{ /tmp/opencode/vk{-}baseline{-}debug }\AttributeTok{{-}{-}output{-}on{-}failure}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Static library and minimal-link size}\label{static-library-and-minimal-link-size}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Artifact & Size \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{libvk\_canvas\_core.a}, Debug & 4,866,844 bytes \\
+\texttt{libvk\_canvas\_core.a}, Release & 386,596 bytes \\
+--- Release \texttt{.text} / \texttt{.data} / \texttt{.bss} & 185,709 / 296 / 0 bytes \\
+\texttt{libapp\_shell.a}, Release & 22,460 bytes (text 8,506) \\
+Minimal layout-only executable, stripped & 14,472 bytes \\
+Minimal Canvas + font executable, stripped & 952,888 bytes \\
+\end{longtable}
+}
+
+The two minimal executables answer the "unused code" question concretely:
+
+\begin{itemize}
+\tightlist
+\item
+  The layout-only binary references \texttt{dockTop}, so the linker pulls only
+  \texttt{layout.o} from the archive: \textasciitilde14 KB including startup.
+\item
+  The Canvas binary pulls \texttt{canvas.o}, which references the font engine\textquotesingle s text
+  helpers, so the font engine comes with it: \textasciitilde953 KB stripped.
+\end{itemize}
+
+This is the object-file granularity effect described in the roadmap, not a
+runtime cost. Phase 4 did the split and section GC; the measured result is in
+"Phase 4 pay-for-use baseline" below (the Canvas floor drops from \textasciitilde953 KB to
+\textasciitilde23 KB).
+
+\subsection{Phase 1 re-baseline (2026-10-31)}\label{phase-1-re-baseline-2026-10-31}
+
+The umbrella is now an INTERFACE target, so there is no single
+\texttt{libvk\_canvas\_core.a}. The release archives are measured per module.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Measurement & Result \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Dev configure, Release, no platform/capture & 0.39 s \\
+Dev build, Release cold, no platform/capture & 9.3 s \\
+\texttt{libvk\_canvas\_base.a}, Release & 42,202 bytes (text 16,810 / data 128) \\
+\texttt{libvk\_canvas\_draw.a}, Release & 162,410 bytes (text 89,278 / data 16) \\
+\texttt{libvk\_canvas\_gpu.a}, Release & 217,866 bytes (text 84,227 / data 200) \\
+Module archives, total & 422,478 bytes (text 190,315 / data 344) \\
+Minimal layout-only executable, stripped & 14,472 bytes \\
+Minimal Canvas + font executable, stripped & 952,888 bytes \\
+Full CTest run, Debug (14 tests) & 0.24 s; 11 unit + 3 gpu, all pass \\
+\end{longtable}
+}
+
+The minimal binaries are unchanged from Phase 0, which is the useful result:
+splitting the renderer did not change what a small consumer pays. The module
+archive total is \textasciitilde9\% larger than the old single archive for the same code; that
+is archive bookkeeping, not runtime cost, and Phase 4 measures the linked
+result.
+
+Commands:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/vk{-}release }\AttributeTok{{-}G}\NormalTok{ Ninja }\DataTypeTok{\textbackslash{}}
+      \AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Release }\AttributeTok{{-}DVCE\_DEV\_BUILD\_PLATFORM}\OperatorTok{=}\NormalTok{OFF }\DataTypeTok{\textbackslash{}}
+      \AttributeTok{{-}DVCE\_DEV\_BUILD\_CAPTURE}\OperatorTok{=}\NormalTok{OFF}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/vk{-}release}
+\CommentTok{\# minimal layout consumer}
+\ExtensionTok{g++} \AttributeTok{{-}std}\OperatorTok{=}\NormalTok{c++17 }\AttributeTok{{-}O2} \AttributeTok{{-}Icore}\NormalTok{/layout }\AttributeTok{{-}Icore}\NormalTok{/base }\OperatorTok{\textless{}}\NormalTok{main.cc}\OperatorTok{\textgreater{}} \DataTypeTok{\textbackslash{}}
+\NormalTok{    /tmp/opencode/vk{-}release/core/libvk\_canvas\_base.a }\AttributeTok{{-}o}\NormalTok{ min\_layout}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Phase 4 pay-for-use baseline (2026-10-31)}\label{phase-4-pay-for-use-baseline-2026-10-31}
+
+\subsubsection{Build policy}\label{build-policy}
+
+Release-like configurations (\texttt{Release}, \texttt{RelWithDebInfo}, \texttt{MinSizeRel}) now
+compile the module targets with \texttt{-ffunction-sections\ -fdata-sections} and link
+consumers with \texttt{-Wl,-\/-gc-sections} (MSVC \texttt{/Gy} + \texttt{/OPT:REF}, Apple
+\texttt{-Wl,-dead\_strip}). The policy lives in \texttt{cmake/VceModules.cmake}; the option
+\texttt{VCE\_CANVAS\_FUNCTION\_SECTIONS=OFF} reproduces the old behaviour for the
+comparison below. Debug builds stay section-free.
+
+\texttt{tools/size\_report.sh} builds \texttt{dev/size/} twice (GC on/off) and checks
+\texttt{tools/size\_budgets.txt}. The probes are link-only consumers and never run:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Probe & References \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{size\_layout} & \texttt{dockTop} only (\texttt{vk\_canvas\_base}) \\
+\texttt{size\_canvas\_rect} & \texttt{Canvas} constructor + \texttt{rect()} (\texttt{vk\_canvas\_draw}) \\
+\texttt{size\_ui\_geometry} & widget geometry helpers only, no Canvas (\texttt{vk\_canvas\_ui}) \\
+\texttt{size\_ui\_toggle} & one drawn widget (\texttt{vk\_canvas\_ui}) \\
+\texttt{size\_ui\_all\_widgets} & every drawn widget (\texttt{vk\_canvas\_ui}) \\
+\texttt{size\_gpu\_renderer} & \texttt{Renderer::draw} forwarder (\texttt{vk\_canvas\_gpu}) \\
+\end{longtable}
+}
+
+\subsubsection{Linked, stripped feature probes}\label{linked-stripped-feature-probes}
+
+Archives are static; the executable is the honest app-facing number.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+Probe & GC off & GC on (shipped) & GC saves & GC-on \texttt{.text} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{size\_layout} & 14,472 & 14,464 & 8 & 1,633 \\
+\texttt{size\_canvas\_rect} & 952,888 & \textbf{22,864} & 930,024 & 15,082 \\
+\texttt{size\_ui\_geometry} & 981,592 & \textbf{14,592} & 967,000 & 4,143 \\
+\texttt{size\_ui\_toggle} & 952,888 & \textbf{936,488} & 16,400 & 893,994 \\
+\texttt{size\_ui\_all\_widgets} & 989,792 & \textbf{969,288} & 20,504 & 927,557 \\
+\texttt{size\_gpu\_renderer} & 126,296 & \textbf{48,040} & 78,256 & 41,462 \\
+\end{longtable}
+}
+
+Module archives grow slightly with section GC (more section headers); that is
+archive bookkeeping, not app cost:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrr@{}}
+\toprule\noalign{}
+Archive & GC off & GC on & GC-on \texttt{.text} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{libvk\_canvas\_base.a} & 44,164 & 55,212 & 247 \\
+\texttt{libvk\_canvas\_draw.a} & 76,150 & 91,270 & 27,492 \\
+\texttt{libvk\_canvas\_gpu.a} & 285,552 & 319,848 & 9,351 \\
+\texttt{libvk\_canvas\_ui.a} & 113,646 & 127,494 & 526 \\
+\end{longtable}
+}
+
+What these numbers answer:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{A primitive-only Canvas app pays \textasciitilde23 KB, not \textasciitilde953 KB.} Without section GC
+  the linker extracts the whole \texttt{canvas.o}, whose unused text methods reference
+  the font engine. With GC those sections are dropped before archive extraction,
+  so the font engine is linked only when text is actually referenced.
+\item
+  \textbf{Pure widget geometry costs \textasciitilde14.6 KB.} Drawing text is what costs: the
+  one-widget probe is 936 KB, i.e. \textasciitilde921 KB of font engine, not widget code.
+\item
+  \textbf{One widget no longer pays for every widget.} \texttt{size\_ui\_all\_widgets} minus
+  \texttt{size\_ui\_toggle} is 32,800 bytes with GC (36,904 without). \texttt{ui/widgets.cc} was
+  split into one TU per widget, so the toggle probe keeps
+  \texttt{widgets\_toggle.o} + shared helpers instead of a 730-line object.
+\item
+  \textbf{The Renderer entry point costs \textasciitilde48 KB} plus the shared Vulkan loader.
+  Its per-subsystem TUs are already the right granularity; no further split is
+  justified by these measurements.
+\end{itemize}
+
+Source, compile time and audit surface are paid regardless of what the linker
+keeps; this table measures only the binary an app ships.
+
+\subsubsection{Budgets}\label{budgets}
+
+\texttt{tools/size\_budgets.txt} holds the gates for the GC-on column (stripped bytes),
+with roughly 10\% headroom over the measurement above:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lr@{}}
+\toprule\noalign{}
+Probe & Budget \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{size\_layout} & 16,000 \\
+\texttt{size\_canvas\_rect} & 26,000 \\
+\texttt{size\_ui\_geometry} & 16,000 \\
+\texttt{size\_ui\_toggle} & 1,040,000 \\
+\texttt{size\_ui\_all\_widgets} & 1,080,000 \\
+\texttt{size\_gpu\_renderer} & 55,000 \\
+\end{longtable}
+}
+
+\texttt{size\_gpu\_renderer} was re-baselined 2026-12-19 (P1.5b): 48,072 to 72,744 bytes
+stripped, budget 55,000 to 80,000. \texttt{Renderer::draw()} now bakes pending raster
+misses at frame begin, so the atlas upload code (\texttt{uploadTextAtlas},
+\texttt{uploadMsdfAtlas}, \texttt{updateMsdfAtlasPages}, \texttt{createMsdfPipeline}, about 24 KB) is
+reachable from \texttt{draw()} and no longer garbage-collected out of a draw-only link.
+It is the linked cost of the automatic bake; every real renderer consumer
+already carried that code through \texttt{initMsdf}. The GC-off column is unchanged.
+
+\texttt{size\_gpu\_renderer} went back down in phase 6 (2026-12-19): 72,744 to 48,072 bytes
+stripped (measured by \texttt{tools/size\_report.sh}, Release, section GC on; GC off
+113,992), budget 80,000 back to 55,000. The atlas pipeline (\texttt{uploadAtlas},
+\texttt{uploadFull}, \texttt{updatePages}, \texttt{createPipeline}, the same \textasciitilde24 KB) moved into
+\texttt{vk\_canvas\_text} (\texttt{text/text\_atlas\_*.cc}) and \texttt{draw()} now reaches it only
+through the \texttt{RenderPassHook} virtual call, so a draw-only link carries none of
+it; a consumer that uploads a font links it through \texttt{vk\_canvas\_text} exactly as
+before. \texttt{size\_canvas\_rect} is unchanged (35,120 GC off, 18,720 GC on).
+
+\texttt{tools/audit.sh} runs the report and fails on a budget overrun. These are
+per-machine: re-baseline deliberately when the compiler, libc or font-engine
+submodule changes; \texttt{VK\_SIZE\_BUDGET=0} reports without gating.
+
+\subsubsection{LTO (optional)}\label{lto-optional}
+
+\texttt{VCE\_CANVAS\_LTO=ON} (or the dev tree\textquotesingle s \texttt{VCE\_DEV\_LTO=ON}) enables CMake IPO on the
+module targets and the targets built with them. A consumer must also enable IPO
+on its final executable so the link runs through the LTO plugin.
+
+Measured on the reference machine, same sources:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Measurement & LTO off & LTO on \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Release build, 174 targets incl. size probes (cold) & 9,704 ms & 10,121 ms (+4.3\%) \\
+Debug dev tree, 249 targets (cold) & 11,944 ms & 11,818 ms (noise) \\
+\texttt{size\_ui\_toggle}, stripped & 936,488 & 932,392 (−0.4\%) \\
+\texttt{size\_ui\_all\_widgets}, stripped & 969,288 & 961,104 (−0.8\%) \\
+\texttt{size\_canvas\_rect} / \texttt{size\_layout} / \texttt{size\_gpu\_renderer} & 22,864 / 14,464 / 48,040 & unchanged (±8) \\
+\texttt{gpu\_smoke\_test} CPU total, median of 5 & 0.059 ms & 0.060 ms \\
+\texttt{gpu\_smoke\_test} fence wait / record, median & 0.002 / 0.003 ms & 0.002 / 0.004 ms \\
+\end{longtable}
+}
+
+The tiny scene in \texttt{gpu\_smoke\_test} cannot show a frame-time win, and the
+sub-1\% binary improvement does not pay for a 4\% Release build-time increase.
+LTO stays opt-in; it needs a real scene measurement before anyone claims it.
+
+Commands:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{Vk\_Canvas\_Lb\_LAW/tools/size\_report.sh}          \CommentTok{\# table + budget gate}
+\VariableTok{VK\_SIZE\_BUDGET}\OperatorTok{=}\NormalTok{0 }\ExtensionTok{Vk\_Canvas\_Lb\_LAW/tools/size\_report.sh}   \CommentTok{\# report only}
+
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/vk{-}lto }\AttributeTok{{-}G}\NormalTok{ Ninja }\DataTypeTok{\textbackslash{}}
+      \AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Release }\AttributeTok{{-}DVCE\_DEV\_LTO}\OperatorTok{=}\NormalTok{ON }\DataTypeTok{\textbackslash{}}
+      \AttributeTok{{-}DVCE\_DEV\_BUILD\_SIZE\_PROBES}\OperatorTok{=}\NormalTok{ON }\AttributeTok{{-}DVCE\_DEV\_BUILD\_SHADERS}\OperatorTok{=}\NormalTok{OFF }\DataTypeTok{\textbackslash{}}
+      \AttributeTok{{-}DVCE\_DEV\_BUILD\_PLATFORM}\OperatorTok{=}\NormalTok{OFF }\AttributeTok{{-}DVCE\_DEV\_BUILD\_CAPTURE}\OperatorTok{=}\NormalTok{OFF}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/vk{-}lto}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Post-Phase-6 CPU and shader pass (2026-10-31)}\label{post-phase-6-cpu-and-shader-pass-2026-10-31}
+
+A review of the frame-build hot paths, measured on the reference machine with
+GCC 16.2.1. All numbers are local; the scene sizes and methodology are stated
+because none of this is a frame-rate claim.
+
+\subsubsection{Build policy}\label{build-policy-1}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Shaders now compile at \texttt{-O2}.} Slang\textquotesingle s default is \texttt{-O1}; the shipped
+  \texttt{shape\_frag.spv} fell from 9,368 to 8,092 bytes and from 550 to 450 SPIR-V
+  instructions (counted with \texttt{spirv-dis}) with no semantic change. C++ already
+  used \texttt{-O2}, so this removes the mismatch between the two halves.
+\item
+  \textbf{C++ stays at \texttt{-O2}, including Release.} Release\textquotesingle s default \texttt{-O3} was
+  measured and rejected: \texttt{size\_canvas\_rect} grew from 22,864 to 26,960 bytes
+  (+18\%) while the rect/segment/triangle microbenchmark was unchanged
+  (18.2 vs 18.1 ns per three primitives). The pay-for-use budget wins until a
+  real scene shows otherwise. \texttt{cmake/VceModules.cmake} states this explicitly.
+\end{itemize}
+
+\subsubsection{CPU frame build}\label{cpu-frame-build}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Change & Before & After \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{Canvas} rect + segment + triangle emission & 43.8 ns / set & 17.3 ns / set \\
+\texttt{wrapText}, 4,400 chars, fixed 5 px font & 0.048 ms / call & 0.022 ms / call \\
+\texttt{wrapText} allocations for 63 output lines & one per measured prefix (O(n²)) & 63 (one per line) \\
+\texttt{ui::Context} steady-state frame (label, toggle, radio, slider, text field, scroll list) & not measured & \textbf{0 allocations} after warm-up \\
+\end{longtable}
+}
+
+What changed:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{Canvas} emits all six vertices of a text/shape quad with one vector growth
+  instead of 54 \texttt{push\_back}/insert calls, and curve records are written in
+  place after one \texttt{resize}.
+\item
+  \texttt{wrapText} uses \texttt{Canvas::prefixFitStyled} (one accumulating walk) instead of
+  measuring \texttt{substr(0,\ i)} for every codepoint; \texttt{splitTwoLines} no longer
+  copies and front-erases the remainder.
+\item
+  Label/button/radio/scroll-list fitting measures once and keeps the original
+  \texttt{string\_view} when no truncation is needed; \texttt{scrollList} no longer builds a
+  \texttt{vector\textless{}ListRow\textgreater{}} the context layer discards; the text field writes its
+  buffer back only when it changed; app\_shell\textquotesingle s event pumps reuse their
+  pending-event vector.
+\item
+  \texttt{frame\_alloc\_test} pins the zero-allocation result. It uses the built-in
+  stroke font and no renderer, so it proves the frame-build path, not atlas
+  upload, glyph baking or GPU work.
+\end{itemize}
+
+\subsubsection{Size after the pass}\label{size-after-the-pass}
+
+The six feature probes remain within \texttt{tools/size\_budgets.txt}; the UI probes
+are slightly smaller than the Phase 4 baseline because the same frame now
+contains less code:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Probe & Phase 4 (GC on) & After \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{size\_layout} & 14,464 & 14,464 \\
+\texttt{size\_canvas\_rect} & 22,864 & 22,864 \\
+\texttt{size\_ui\_geometry} & 14,592 & 14,592 \\
+\texttt{size\_ui\_toggle} & 936,488 & 928,296 \\
+\texttt{size\_ui\_all\_widgets} & 969,288 & 961,104 \\
+\texttt{size\_gpu\_renderer} & 48,040 & 48,040 \\
+\end{longtable}
+}
+
+\subsubsection{Reviewed, not changed}\label{reviewed-not-changed}
+
+These are real costs, left alone because each needs a scene or a deliberate
+memory tradeoff. The first, second and the text-walk item of the third bullet
+were measured on a real scene on 2026-12-19; the numbers and the verdict (none
+reaches a 5\% win, nothing was changed) are in "Measured improvements (2026-12-19)"
+below:
+
+\begin{itemize}
+\tightlist
+\item
+  The overlay compute path is single-buffered, so any frame with curve records
+  waits out the other frame slot (\texttt{Renderer::draw}). Double-buffering the
+  output image + tile/row/curve buffers costs roughly 28 MB at 1080p; the
+  shape path (empty curves) already gets full two-frame overlap.
+\item
+  \texttt{coverage.slang} insertion-sorts up to 256 curve indices \textbf{per pixel} for
+  painter ordering. It only runs on the curve/bitmap-text path; a per-tile
+  sorted list or a sort pass would remove it.
+\item
+  \texttt{Canvas} still walks text once to measure and once to emit for
+  \texttt{textCentered}/\texttt{textRight}, and the SDF shape path uses six vertices per
+  shape where instancing could use one.
+\item
+  \texttt{TextFont} glyph/kern lookups are hash tables per codepoint; a direct-mapped
+  glyph cache is possible but belongs to the font-engine submodule.
+\item
+  PGO and \texttt{-march=native} are not used: they are not portable, and no scene
+  measures them.
+\end{itemize}
+
+\subsection{Render on demand (2026-12-19)}\label{render-on-demand-2026-12-19}
+
+Author\textquotesingle s requirement: "My GPU was burning... I don\textquotesingle t want that on any option."
+Live apps now draw only after input, a window event, \texttt{requestFrame()}, a
+cross-thread post, or while an animation asks for its next frame; see
+\texttt{app\_shell/CLAUDE.md} and the \texttt{frame\_scheduler.hh} state machine (CPU test
+\texttt{frame\_scheduler\_test}).
+
+\textbf{What drove frames before.} The app owns the loop. \texttt{Host::pump(false)} on
+Wayland blocked in \texttt{poll()} with a \textbf{250 ms timeout} (4 wake-ups a second even
+when idle); Win32 and Android already blocked indefinitely. The in-repo
+\texttt{platform/windows/main.cc} demo drew on every loop iteration (\texttt{PeekMessage} then
+\texttt{draw}, no pacing), and \texttt{Renderer}\textquotesingle s default present policy is \texttt{Latency}
+(MAILBOX), which does not throttle to the display, so a loop like that runs
+flat out (fixed below: FIFO is now the default) and keeps the GPU busy: that is the burn. Android\textquotesingle s and Wayland\textquotesingle s
+\texttt{invalidate()} were no-ops and a worker thread had no way to request a frame.
+
+\textbf{Setup.} \texttt{app\_shell/os/idle\_sample.cc} (640x360 window, one panel and a
+button; nothing moves unless clicked), Release build, current Wayland session
+(\texttt{WAYLAND\_DISPLAY=wayland-1}), no input during the run. The renderer selected
+\textbf{Intel UHD Graphics (TGL GT1), integrated}, not the NVIDIA dGPU. 3 s settle,
+then a 20 s window. CPU: \texttt{/proc/\textless{}pid\textgreater{}/stat} utime+stime (100 Hz ticks). GPU:
+Intel \texttt{rc6\_residency\_ms} from sysfs (\texttt{100\ -\ RC6\%} = iGPU busy; \texttt{intel\_gpu\_top}
+and \texttt{pidstat} are not installed), plus \texttt{nvidia-smi\ ...\ -lms\ 500} for the
+RTX 3050 (not used by the demo; recorded only to show it is untouched).
+"Before" = the commit before this change built in a copy of the tree
+(\texttt{-DIDLE\_SAMPLE\_LEGACY}, pre-P1.5c API only); "after" = this change.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+Case & Frames in 30 s run & CPU over 20 s & Wake-ups / 10 s & iGPU busy (RC6) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Before, demo loop (\texttt{-\/-always}, draw every iteration) & 108561 & 638 ticks = 31.9 \% of a core & n/a & 99.9 \% \\
+Before, dirty-flag app on the old host (250 ms poll) & 2 & 0 ticks & 40 (4/s) & see note \\
+After, on demand (default) & 2 & 0 ticks & \textbf{0} & see note \\
+After, \texttt{-\/-continuous} opt-in (Latency present) & 72281 & 321 ticks = 16.1 \% & n/a & 97.5 \% \\
+No demo running (desktop only), three runs & n/a & 0 & n/a & 94.4 \%, 0.3 \%, 15.6 \% \\
+\end{longtable}
+}
+
+The 2 frames are startup (the first frame and the compositor\textquotesingle s first configure
+resize); a 4 s run also draws 2, so the idle 20 s window draws 0. NVIDIA
+\texttt{nvidia-smi} utilisation was 0.6 to 27 \% in every case including no demo: the
+dGPU belongs to the rest of the desktop and says nothing about this demo.
+
+Note on the iGPU column for the idle cases: the RC6 reading is dominated by the
+rest of the desktop and was not stable between runs of the same binary (the
+same after-on-demand build read 94.8 \% in one window and 1.5 \% in the next; the
+no-demo baseline read 94.4 \%, 0.3 \% and 15.6 \% in three runs). It is therefore only conclusive for the
+two busy cases. The conclusive idle evidence is the frame counter (0 frames),
+0 CPU ticks and 0 wake-ups, versus 4 wake-ups/s before. The two quiet-desktop
+readings of the on-demand build were 1.8 \% and 1.5 \%, in line with the quietest
+no-demo baseline.
+
+\textbf{Pacing fix (same day): FIFO is the default present mode.} The \texttt{-\/-continuous}
+row above (72281 frames, about 2400 fps) shows animation still burned under
+MAILBOX. \texttt{Renderer} now defaults to \texttt{PresentPolicy::Vsync} (FIFO) on every
+platform; MAILBOX (\texttt{Latency}) is an explicit opt-in. Chosen over Wayland
+\texttt{wl\_surface.frame} callbacks because it fixes Win32 and Android too and needs no
+per-host code. Same setup, 120 Hz output (\texttt{swaymsg}: HDMI-A-1 1920x1080
+119.999 Hz), Intel iGPU, 30 s runs, CPU over the 20 s window:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lllll@{}}
+\toprule\noalign{}
+Case (after, FIFO) & Frames in 30 s & fps & CPU & Before (MAILBOX) \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-\/-continuous} & 3486 & about 116 & 44 ticks = 2.2 \% of a core & 72281 frames, 16.1 \% \\
+\texttt{-\/-animate} (looping slide animation, on demand) & 3592 & about 120 & 34 ticks = 1.7 \% of a core & not measured (would run unthrottled) \\
+idle (default) & 2 & 0 & 0 & unchanged \\
+\end{longtable}
+}
+
+Frame rate matches the monitor refresh rate (the log reads \texttt{present\ mode=2\ (vsync-paced)}). iGPU busy while animating read 45 to 53 \% in a noisy
+desktop session (same caveat as above), versus about 98 to 100 \% unthrottled.
+
+Raw logs: \texttt{/tmp/minervarr-upgrade/p1.5c/} (\texttt{measure.sh}, \texttt{measure.out},
+\texttt{measure2.out}, \texttt{measure3.out}).
+
+\subsection{GPU/frame timings}\label{gpuframe-timings}
+
+Measured after Phase 1: the dev tree compiles the SPIR-V assets (see
+\texttt{VCE\_DEV\_BUILD\_SHADERS}), \texttt{VK\_EXT\_headless\_surface} is available, and the
+selected device is the Intel UHD iGPU.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Test & Result \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{shape\_outline\_probe} & pass, 0.07 s wall (includes Renderer init) \\
+\texttt{text\_edge\_probe} & pass, using the font-engine submodule face \\
+\texttt{gpu\_smoke\_test} & pass, 6 frames; last frame CPU total 0.054 ms, fence wait 0.003 ms, record 0.004 ms \\
+\end{longtable}
+}
+
+\texttt{gpu\_smoke\_test} covers overlay curves, shapes, images, clipping, rotation,
+MSDF and FrameStats, so no draw path is skipped. These are smoke numbers, not a
+frame-rate claim: the frames are tiny (192x128) and the scene is one primitive
+per frame.
+
+Validation is clean on this configuration: Phase 3 pinned SPIR-V 1.3 for the
+Vulkan 1.1 instance and fixed the two other findings the validation layer
+exposed. \texttt{tools/audit.sh} fails on any \texttt{VUID-} or \texttt{Validation\ Error} in the four
+GPU binaries; see \href{RELIABILITY.md}{\texttt{RELIABILITY.md}}.
+
+To measure a real scene later:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Build with \texttt{-DVCE\_DEV\_BUILD\_SHADERS=ON} (default) and a reachable \texttt{slangc}.
+\item
+  Run with \texttt{-DVCE\_VK\_VALIDATION=ON} while bringing up a path; the audit\textquotesingle s
+  validation stage is the same check and must stay clean.
+\item
+  Add a benchmark scene (shape count, glyph count, images, resolution) and
+  use \texttt{Renderer::lastFrameStats()} plus GPU timestamps per pass.
+\item
+  Record the GPU/ICD used. Driver choice changes the result; never compare
+  timings across ICDs silently.
+\end{enumerate}
+
+\subsection{Allocation and steady-state goals}\label{allocation-and-steady-state-goals}
+
+The frame-build target is now measured: \texttt{frame\_alloc\_test} overrides global
+\texttt{operator\ new} and runs a complete \texttt{ui::Context} frame (label, toggle, radio,
+slider, text field, scroll list) after four warm-up frames. It observes \textbf{0
+allocations over 10 frames}. \texttt{text\_fit\_test} separately pins \texttt{wrapText} to one
+allocation per output line instead of one per measured prefix.
+
+Limits: both use the built-in stroke font and no renderer. They do not cover
+MSDF/Raster glyph baking, atlas upload, image upload, or renderer command
+recording, and a real app screen with many dynamic strings can still allocate
+where it constructs those strings. Stable RSS over a long run is still the
+lifecycle soak plus ASan, not a 10,000-frame RSS measurement.
+
+\subsection{Targets and status}\label{targets-and-status}
+
+\begin{itemize}
+\tightlist
+\item
+  60 fps at 1080p with 2,000 SDF shapes + 5,000 glyphs on integrated graphics ---
+  \textbf{met for the shape + text part}: \textasciitilde1,300 shapes + 3,400 glyph quads + 7 images
+  take 1.4 to 2.7 ms per frame on the Intel UHD (\texttt{-\/-no-map}). \textbf{Not met with the
+  polygon map moving}: the compute overlay path takes 171 to 277 ms per frame
+  (see below).
+\item
+  CPU frame build under 1 ms for a typical screen --- \textbf{met} on the benchmark
+  scene: 0.26 to 0.42 ms to build \textasciitilde1,300 shapes, \textasciitilde310 strings (3,400 glyph
+  quads), 7 images and a 4,800-edge polygon map (\texttt{canvas\_bench}, below).
+\item
+  Zero steady-state heap allocations in the UI frame build --- \textbf{met for the
+  measured context frame} (\texttt{frame\_alloc\_test}: 0 over 10 frames after
+  warm-up); renderer/atlas/image paths are outside that test.
+\item
+  Cold start to first frame under 100 ms on desktop (excluding asset decode) ---
+  \textbf{not measured}.
+\item
+  Memory stable over 10,000 frames; no Vulkan object leaks at teardown --- leak
+  checks pass under ASan; a 10,000-frame RSS run is not recorded.
+\item
+  Minimal UI binary under 1 MB stripped after module pruning --- \textbf{met}:
+  primitive-only Canvas 22,864 B; one drawn widget 928,296 B including the font
+  engine; all widgets 961,104 B.
+\item
+  Zero validation-layer errors in Debug --- \textbf{met}: the validation stage is a
+  gate and reports zero issues on the four GPU binaries.
+\item
+  Zero unchecked Vulkan calls in Release --- \textbf{not mechanically verified}: the
+  three-policy rule is applied by review (ADR 0003), and no scanner proves its
+  absence.
+\end{itemize}
+
+\subsection{Measured improvements (2026-12-19)}\label{measured-improvements-2026-12-19}
+
+\texttt{dev/bench/canvas\_bench} is the benchmark scene that the "needs a scene" items
+above were waiting for. It renders one representative UI frame headless
+(\texttt{HeadlessSurfaceProvider}, presentation off, 1920x1080) N times:
+
+\begin{itemize}
+\tightlist
+\item
+  \textasciitilde1,300 rounded rects through the SDF shape path (list rows, cards, bars, a
+  24 x 50 heat grid);
+\item
+  \textasciitilde310 strings in \textbf{Sharp} mode (\texttt{text}, \texttt{textCentered}, \texttt{textRight}, five
+  sizes), 3,393 glyph quads;
+\item
+  7 textured images (one large, six thumbnails);
+\item
+  a \textbf{polygon map}: 240 translucent, overlapping 20-gons, 4,800 curve records,
+  \texttt{fillPolygons} on the compute overlay path.
+\end{itemize}
+
+Build and run (Release, any tree; not in CTest, a timing has no pass/fail):
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ dev }\AttributeTok{{-}B}\NormalTok{ /tmp/minervarr{-}upgrade/vk{-}bench }\AttributeTok{{-}G}\NormalTok{ Ninja }\AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Release}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/minervarr{-}upgrade/vk{-}bench }\AttributeTok{{-}{-}target}\NormalTok{ canvas\_bench}
+\ExtensionTok{/tmp/minervarr{-}upgrade/vk{-}bench/bench/canvas\_bench}\NormalTok{ [{-}{-}iters N] }\PreprocessorTok{[{-}{-}}\SpecialStringTok{no}\PreprocessorTok{{-}}\SpecialStringTok{map}\PreprocessorTok{]} \PreprocessorTok{[{-}{-}}\SpecialStringTok{static}\PreprocessorTok{{-}}\SpecialStringTok{map}\PreprocessorTok{]} \PreprocessorTok{[{-}{-}}\SpecialStringTok{curve}\PreprocessorTok{{-}}\SpecialStringTok{ui}\PreprocessorTok{]}\NormalTok{ [{-}{-}assets DIR]}
+\end{Highlighting}
+\end{Shaded}
+
+Three loops are reported as p50 / p95 over \texttt{-\/-iters} frames. \textbf{sync}: build the
+scene (\texttt{record}), \texttt{Renderer::draw()} (\texttt{draw}), then wait for the GPU. That wait
+starts from an idle GPU, so it carries the driver\textquotesingle s wake-up latency; it is a
+latency, not the cost of a frame. \textbf{pipe}: the same loop without the wait, the
+interval an app sees when it keeps drawing. \textbf{redraw}: eight pre-built frames
+cycled with no scene build, i.e. the GPU-bound interval. The Renderer has no GPU
+timestamps, so GPU time is read as the pipe/redraw interval when it is GPU-bound
+(it is, in every configuration below, as \texttt{record\ +\ draw} is 0.35 to 0.7 ms).
+
+Machine: the reference laptop above (i7-11800H, Intel UHD TGL GT1 selected by
+the Renderer as the first non-CPU device, Linux 7.3.8-arch1-1, GCC 16.2.1,
+Release with the modules\textquotesingle{} \texttt{-O2}), uncommitted working tree on top of \texttt{HEAD}
+\texttt{c8ec4a5} (the \texttt{deviceInterop()} accessor is the only engine change). The
+NVIDIA ICD offers no \texttt{VK\_EXT\_headless\_surface}, so this is the Intel part only.
+
+\textbf{Noise warning.} The iGPU switches between two clock states: the same binary
+gives 1.4 to 1.9 ms in one process and 2.7 to 2.95 ms in the next (shape-only and
+static-map configurations), and 174 ms or 265 to 277 ms for the moving map. A
+single run proves nothing. Every comparison below is \textbf{interleaved A/B}, 4 to 8
+alternating runs, compared by the median of the per-run p50, and only runs in
+the same clock state mean anything. An earlier A/B that showed -39\% for "no
+second fence wait" was exactly this artifact: the variant happened to land in
+the fast state; repeated, it equalled the baseline.
+
+\subsubsection{The frame, four configurations (p50 ms)}\label{the-frame-four-configurations-p50-ms}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+Configuration & record (CPU) & draw (CPU) & pipe interval & redraw interval \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+default: map panning 0.37 px/frame, compute pass every frame & 0.42 & 0.23 & 173.8 (or 265 to 277) & 171.1 \\
+\texttt{-\/-static-map}: curve records unchanged, compute skipped & 0.35 & 0.10 & 2.0 to 2.9 & 2.2 to 2.95 \\
+\texttt{-\/-no-map}: shapes + text + images only (full 2-frame overlap) & 0.29 & 0.09 & 1.4 to 2.7 & 1.35 to 2.7 \\
+\texttt{-\/-curve-ui\ -\/-no-map}: the heat grid (1,200 rects) on the curve path & 0.26 & 0.09 & 11.6 & 11.6 \\
+\end{longtable}
+}
+
+p95 stays within 3\% of p50 for the 174 ms and 11.6 ms rows; the 1.4 to 2.9 ms rows
+have p95 up to 2x p50 (clock state). Two findings that no earlier measurement
+could give:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{The moving polygon map is the frame.} 4,800 winding edges at 1080p cost
+  \textasciitilde174 ms of GPU compute on the Intel UHD, 65 to 125 times the entire rest of the
+  frame (shapes, 3,400 glyphs, images: 1.4 to 2.7 ms). It is the only configuration
+  that misses 60 fps. The winding path (\texttt{coverage.slang}, tile-row cell scan) is
+  where a speed-up would have to come from; it is outside the three costs
+  reviewed here and is not changed.
+\item
+  The compute pass is skipped when the curve records are byte-identical to the
+  previous frame (\texttt{OverlayRasterizer::uploadCurves}), so a static map costs the
+  composite only (row 2).
+\end{itemize}
+
+\subsubsection{1. Overlay single-buffering}\label{1-overlay-single-buffering}
+
+Question: how much does a frame that runs the compute pass lose by waiting out
+the other frame slot (\texttt{Renderer::draw}), and so how much would double-buffering
+the overlay (\textasciitilde28 MB at 1080p, reviewed above) win? Upper bound: remove the second
+fence wait entirely (temporary edit, output invalid, reverted) and A/B it.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrr@{}}
+\toprule\noalign{}
+Scene & Baseline pipe p50 & No-wait pipe p50 & Change \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-\/-curve-ui\ -\/-no-map} (6 alternating runs) & 11.690 & 11.659 & -0.3\% \\
+default, map panning (clock-state matched) & 174.4 & 173.9 to 174.3 & about 0\% \\
+\texttt{-\/-static-map} (5 alternating runs) & 2.927 & 2.933 & +0.2\% \\
+\end{longtable}
+}
+
+Verdict: \textbf{no measurable gain, not implemented.} When the compute pass runs the
+frame is GPU-bound (11.6 or 174 ms against 0.35 ms of CPU record): the CPU
+already overlaps the previous frame\textquotesingle s GPU time, because \texttt{record} happens after
+\texttt{draw()} submitted. What the wait removes is only the sliver between one frame\textquotesingle s
+end and the next submit. Double-buffering would spend 28 MB for under 1\%.
+
+A cheaper variant was also built and measured for real: skip the other-slot wait
+when the curve records are unchanged (the frame then runs no compute pass).
+\texttt{-\/-static-map}, 6 alternating runs: pipe 2.945 baseline vs 2.834 (-3.8\%), redraw
+2.950 vs 2.886 (-2.2\%), the difference carried by one fast-clock run. Below the
+5\% bar and not distinguishable from the clock noise, so it was reverted.
+
+\subsubsection{2. Coverage per-pixel sort}\label{2-coverage-per-pixel-sort}
+
+Question: what does \texttt{coverage.slang}\textquotesingle s insertion sort of up to 256 curve indices
+per pixel cost? Upper bound: remove the sort (the SDF curves then composite in
+tile-list order, so the output is wrong) and A/B the shader through
+\texttt{-\/-assets}; the binary is the same.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrr@{}}
+\toprule\noalign{}
+Scene & With sort pipe p50 & Without sort & Change \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{-\/-curve-ui\ -\/-no-map} (6 alternating runs, 11.67 to 11.69 vs 11.13 to 11.15, every run) & 11.678 & 11.136 & \textbf{-4.6\%} \\
+default, map panning (4 alternating runs) & 174.49 & 177.01 & +1.4\% (no effect: winding edges never reach the sort) \\
+\end{longtable}
+}
+
+Verdict: \textbf{at most 4.6\% on the one scene that reaches the sort, so below the 5\%
+threshold, and removing it needs a tile-level ordering pass whose own cost is not
+in that number. Not changed.} The sort only sees SDF curve records (rotated UI,
+bitmap text, rect on the curve path); the benchmark\textquotesingle s polygon map and all shape
+or text quads never do.
+
+\subsubsection{3. Text: measure walk and emit walk}\label{3-text-measure-walk-and-emit-walk}
+
+Question: \texttt{textCentered}/\texttt{textRight} walk the string once in \texttt{textWidth()} and
+once to emit. A/B of 320 strings of \textasciitilde14 characters, CPU only, buffers reused:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Call & p50 ms / 320 strings & per string \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{textCentered} (measure + emit) & 0.254 & 0.79 us \\
+\texttt{text} at a pre-computed x (emit only) & 0.213 & 0.67 us \\
+\end{longtable}
+}
+
+The second walk costs 0.04 ms per 320 strings (0.13 us each). The benchmark frame
+centres or right-aligns 85 of its 310 strings, so the extra walk is \textasciitilde0.011 ms of
+a 0.26 to 0.42 ms record (3 to 4\%) and \textasciitilde0.8\% of the pipe interval even in the
+fastest configuration (1.4 ms). \textbf{Not changed.}
+
+\subsubsection{Summary}\label{summary}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrl@{}}
+\toprule\noalign{}
+Reviewed cost & Best case measured & Bar & Changed \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Overlay single-buffering (28 MB double buffer) & 0.3\% & 5\% & no \\
+Overlay: skip the other-slot wait on unchanged curves & 3.8\% (noise) & 5\% & no \\
+Coverage per-pixel sort & 4.6\% on curve-path UI, 0\% elsewhere & 5\% & no \\
+Text measure + emit double walk & 0.8\% of the frame & 5\% & no \\
+\end{longtable}
+}
+
+No engine code changed for P1.11; the probes did not need to be re-run for it.
+The only code added is \texttt{dev/bench/}.
+
+\subsection{What to record for every future measurement}\label{what-to-record-for-every-future-measurement}
+
+\begin{itemize}
+\tightlist
+\item
+  Commit hash and build type.
+\item
+  Machine/CPU/GPU/ICD and driver version.
+\item
+  Compiler and flags.
+\item
+  Scene: shape count, glyph count, images, overlay-vs-shape path, resolution.
+\item
+  CPU build, CPU submit, GPU per-pass, frame interval, RSS/VRAM, binary size.
+\item
+  Whether the run was headless or on a real surface.
+\end{itemize}
+
+\subsection{Text out of Canvas: size effect (2026-12-19)}\label{text-out-of-canvas-size-effect-2026-12-19}
+
+Refactor phase 4 (\texttt{vk\_canvas\_text}, see \texttt{CHANGELOG.tex}) made \texttt{vk\_canvas\_draw}
+link no font target. Measured with \texttt{tools/size\_report.sh} on this machine, once
+on \texttt{HEAD} extracted to a scratch tree (before) and once on the working tree
+(after, the number \texttt{tools/audit.sh} printed); stripped bytes, Release:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrrrr@{}}
+\toprule\noalign{}
+Probe & Before GC off & After GC off & Before GC on & After GC on \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{size\_canvas\_rect} & 973,480 & 35,120 & 18,720 & 18,720 \\
+\texttt{size\_ui\_geometry} & 1,002,200 & 1,002,224 & 14,616 & 14,616 \\
+\texttt{size\_ui\_toggle} & 973,480 & 977,600 & 948,896 & 948,920 \\
+\texttt{size\_ui\_all\_widgets} & 1,010,392 & 1,014,512 & 977,608 & 977,632 \\
+\texttt{size\_gpu\_renderer} & 126,280 & 126,280 & 72,744 & 72,744 \\
+\end{longtable}
+}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Archive (GC on) & Before & After \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{libvk\_canvas\_draw.a} & 97,288 (\texttt{.text} 31,575) & 42,060 (\texttt{.text} 21,464) \\
+\texttt{libvk\_canvas\_ui.a} & 177,104 & 180,328 \\
+\end{longtable}
+}
+
+Reading: with the shipped section GC nothing moves (the linker already dropped
+the unused text code), so there is no re-baseline and \textbf{no budget in
+\texttt{tools/size\_budgets.txt} changed}. The gain is without GC and in the archive: a
+shapes-only app no longer links the font engine at all (973,480 to 35,120 bytes
+for \texttt{size\_canvas\_rect}), and \texttt{libvk\_canvas\_draw.a} is 57\% smaller. The ui rows
+grew by 24 bytes. \texttt{libvk\_canvas\_ui.a} +3,224 bytes
+was not investigated further. \texttt{size\_gpu\_renderer} sits at 91\% of its
+80,000-byte budget (pre-existing; unchanged by this phase).
+
+\subsection{P1.13: coverage pass and readback (2026-12-19)}\label{p113-coverage-pass-and-readback-2026-12-19}
+
+Measured with the new \texttt{canvas\_bench\ -\/-gpu-timing} (timestamp queries around the
+overlay\textquotesingle s tiling / coverage / composite, \texttt{Renderer::setGpuTiming()} +
+\texttt{gpuPassTimes()}, off by default), 1920x1080, p50 over 20 to 60 frames, each frame
+waited out before the read. NVIDIA runs use \texttt{-\/-x11} (an unmapped X11 window; the
+NVIDIA ICD has no \texttt{VK\_EXT\_headless\_surface}) with \texttt{VK\_LOADER\_DRIVERS\_SELECT=\textquotesingle{}nvidia*\textquotesingle{}}.
+Scenes: \textbf{empty} = \texttt{-\/-empty-overlay} (one transparent 2 px winding triangle, the
+compute pass runs over an otherwise empty frame); \textbf{curve UI} = \texttt{-\/-curve-ui\ -\/-no-map}
+(1,200 heat-grid rects on the curve path); \textbf{map} = the moving 4,800-edge polygon map.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+GPU, scene & tiling ms before / after & coverage ms before / after \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Intel UHD, empty & 3.66 / 0.017 & 24.65 / 2.95 \\
+Intel UHD, curve UI & 0.74 / 0.014 & 9.31 / 6.12 \\
+Intel UHD, map & 3.67 / 0.067 & 169.4 / 188.6 (see below) \\
+RTX 3050, empty & 0.230 / 0.009 & 9.12 / 0.31 \\
+RTX 3050, curve UI & 0.060 / 0.019 & 0.90 / 0.66 \\
+RTX 3050, map & 0.275 / 0.060 & 45.3 / 25.9 \\
+\end{longtable}
+}
+
+Empty-frame coverage after the change at other sizes (Intel): 480p 0.58 ms, 720p
+1.28 ms, 1080p 2.95 ms (the remaining cost is writing the zero image).
+
+What changed (output bit-identical, see below):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Tiling clear.} The two whole-buffer \texttt{vkCmdFillBuffer} calls (8 MB tile + 33 MB
+  winding buffer at 1080p) are replaced by a mode of \texttt{tiling.slang} that zeroes one
+  counter per cell. That was the whole 3.7 ms "tiling" on the Intel part.
+\item
+  \textbf{Row counter.} Tiling records, per tile-row, 1 + the rightmost column holding a
+  winding curve (a tail of the winding buffer). \texttt{coverage.slang} returns zero for a
+  tile with no SDF curve and no winding curve reaching it, instead of every pixel
+  walking up to 120 cells to the screen edge. This is the empty-frame fix.
+\item
+  \textbf{Zero curves:} the coverage dispatch is replaced by a clear of the image.
+\item
+  \textbf{Per-row lists.} Each tile builds, in groupshared memory (15.5 KB, under the
+  Vulkan minimum of 16 KiB), one short list per pixel row (records overlapping the
+  row, same order), with line crossings of the centre scanline resolved once per
+  row and an "edge pixel" bit mask. A row with more than 120 entries keeps the old
+  per-pixel walk. Colour is read only when a slot opens.
+\end{itemize}
+
+\textbf{Honest result for the map.} The map is dominated by the per-crossing slot
+bookkeeping of \texttt{windApply} (about 70 to 100 M crossings per frame; with that function
+reduced to a counter the whole pass dropped to 30 ms), not by the cell scan. On the
+RTX 3050 the map got 1.75x faster; on the Intel UHD it did \textbf{not} improve: p50 169 ms
+(first measurement) against 188.6 ms now, and an interleaved A/B of redraw
+intervals of the HEAD build against this one gave 175 to 187 ms against 191 to 204 ms
+(about +6\%). Variants tried and dropped: early-out only (243 ms, slower), group id
+stored in the list (needs 12 B/entry, 84-entry cap, rows overflow: 202 to 218 ms).
+A real speed-up of the map needs the slot bookkeeping rewritten (registers instead of
+dynamically indexed arrays, or per-group runs), which was not attempted here.
+
+\textbf{Readback} (\texttt{readbackLastFrame}): persistent HOST\_CACHED staging buffer (HOST\_CACHED
+
+\begin{itemize}
+\tightlist
+\item
+  COHERENT, then CACHED with an invalidate, then plain), kept command buffer and fence,
+  no \texttt{vkDeviceWaitIdle} (the copy waits on its own fence; queue order covers earlier
+  frames). Intel, 1080p: idle-GPU readback 4.71 ms to 4.08 ms; record + draw + readback
+  per frame (curve UI) 15.05 ms to 12.10 ms (the second figure includes the coverage
+  gain). RTX 3050 after: 1.35 ms idle, 2.56 ms per frame; no before figure (the bench
+  had no readback mode). The async/double-buffered API was not added.
+\end{itemize}
+
+\textbf{Identical output.} \texttt{canvas\_bench\ -\/-hash} renders eight fixed scenes (shape UI,
+curve UI, map, 4x4 grid, mixed, and three overlay-only) at 1920x1080 and 1003x611
+(partial tiles) and hashes the read-back frames. Before and after hashes are equal on
+the Intel UHD (both sizes) and on the RTX 3050 (1080p). The stored hashes are
+\texttt{dev/bench/golden\_hashes.txt}; CTest \texttt{canvas\_scene\_hash} checks them (skips on an
+unknown device).
+
+\textbf{Fixed-point coverage: not adopted, and probably not the cause.} Intel against
+NVIDIA, overlay-only scenes (no shapes, text or images): curve UI 0.62\% of pixels
+differ, max 1/255 (this scene has no winding accumulation at all); map with the 4x4
+grid 3.74\% differ, max 1/255; map with one centre sample 4.90\% differ, max \textbf{34/255}
+(edge pixels whose crossing test falls on opposite sides, from last-bit differences in
+the crossing x). So the 1/255 differences exist without any coverage accumulation
+(SDF smoothstep/sqrt and the sRGB encode differ per GPU), and the large ones are
+hard-edge decisions that a fixed-point accumulator cannot change. Nothing was changed.
+
+\end{document}

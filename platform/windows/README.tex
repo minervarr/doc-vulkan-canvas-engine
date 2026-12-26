@@ -1,0 +1,93 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{platform/windows --- Win32 backend}\label{platformwindows--win32-backend}
+
+Raw \texttt{windows.h}, no GLFW/Qt. Self-contained: \texttt{Build.bat} → \texttt{build\_msvc.ps1}
+(vswhere → vcvars64 → Ninja → cl) → \texttt{build/vk\_canvas.exe}, with shaders
+compiled to \texttt{build/assets/shaders/} next to the exe.
+
+Implements the \texttt{core/gpu/platform.hh} seams:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{Win32SurfaceProvider} --- reports \texttt{VK\_KHR\_surface} + \texttt{VK\_KHR\_win32\_surface},
+  creates via \texttt{vkCreateWin32SurfaceKHR} (defines \texttt{VK\_USE\_PLATFORM\_WIN32\_KHR}
+  locally, never in core)
+\item
+  \texttt{FileAssetReader} --- reads \texttt{assets/} relative to the executable
+\item
+  \texttt{main.cc} --- \texttt{RegisterClassEx} / \texttt{CreateWindowEx} / WndProc message pump;
+  Esc quits
+\end{itemize}
+
+Current limitations (next work items):
+
+\begin{itemize}
+\tightlist
+\item
+  Fixed-size window --- the renderer doesn\textquotesingle t recreate the swapchain on
+  resize/\texttt{VK\_ERROR\_OUT\_OF\_DATE\_KHR} yet
+\item
+  No mouse/keyboard input mapping beyond Esc
+\item
+  No \texttt{FrameWaker} implementation (nothing needs it off-Android yet;
+  \texttt{PostMessage(WM\_NULL)} when it does)
+\end{itemize}
+
+\end{document}

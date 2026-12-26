@@ -1,0 +1,1025 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Roadmap --- auditable, test-driven, high-performance canvas framework}\label{roadmap--auditable-test-driven-high-performance-canvas-framework}
+
+Status: living document. Last updated: 2026-10-31.
+Supersedes the initial workspace draft kept outside the repository.
+
+This file is the durable memory for the framework direction. Update the phase
+checklist and the "Current position" block whenever work advances, and keep the
+workspace resume state in \texttt{/home/nerio/.opencode/\{status,context,todo\}.md} in
+sync.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{Current position}\label{current-position}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Phase:} 6 --- Audit closure (DONE), post-6 performance pass (DONE), repository
+  consolidation (IN PROGRESS)
+\item
+  \textbf{Last completed:} Post-Phase-6 performance pass --- shader \texttt{-O2}, batched
+  Canvas emission, single-pass \texttt{wrapText}, allocation-free context frame, and
+  the measured-zero allocation test. Details and measurements in
+  \texttt{docs/PERFORMANCE.md}. The \texttt{app\_shell} repository has been folded in and the
+  Vk dev tree builds and tests it (27/27 CTest); all three consumers are
+  migrated and build on Linux and Android. Only the archive remains.
+\item
+  \textbf{Next action:} archive \texttt{minervarr/App\_shell} (no code change; GitHub
+  settings). After that, none scheduled. Phase 7 remains a deferred generator
+  gate.
+\item
+  \textbf{Blocking decisions:} none. The reference machine and lavapipe policy are
+  recorded in \texttt{docs/PERFORMANCE.md}; the umbrella transition and the \texttt{archive}
+  quarantine are recorded in ADR 0001. \texttt{app\_shell/} is covered by the root
+  AGPLv3 license.
+\item
+  \textbf{Resume phrase:} no next phase. "continue next phase" means re-evaluate the
+  Phase 7 generator gate only if a consumer reports an unacceptable binary,
+  build-time or audit cost; otherwise this is maintenance work.
+\end{itemize}
+
+\subsubsection{How to resume after a context cleanup}\label{how-to-resume-after-a-context-cleanup}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\BuiltInTok{cd}\NormalTok{ /home/nerio/code/minervarr/Vk\_Canvas\_Lb\_LAW   }\CommentTok{\# since 2026{-}12{-}24 it sits next to the apps}
+\FunctionTok{cat}\NormalTok{ docs/ROADMAP.md}
+\end{Highlighting}
+\end{Shaded}
+
+Phase 0 through Phase 6 are green: the engine modules, the \texttt{Renderer}
+pimpl/split, GPU smoke coverage, the Vulkan-free \texttt{output\_target} adapter, the
+\texttt{ui/} toolkit boundary, checked-call/recovery/audit hardening, the measured
+pay-for-use property, the context-based UI toolkit, and the decision records are
+in place and audited. Phase 7 is a deferred gate, not scheduled work.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\subsection{1. Vision}\label{1-vision}
+
+Two libraries, one goal: let an application be written once and run as a real
+program on Windows, Linux/Wayland and Android.
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{vk\_canvas} answers \textbf{how does it look}: a Vulkan canvas, text, images,
+  shapes, layout and input primitives.
+\item
+  \texttt{app\_shell} answers \textbf{how does it run}: window, event loop, input, paths,
+  orientation, crash handling, platform lifecycle.
+\end{itemize}
+
+The next layer, \texttt{ui/}, answers \textbf{how does an app compose a screen quickly}:
+theme, type hierarchy, spacing, widgets, focus and state. It must not be
+required to use the engine, and the engine must not depend on it.
+
+The framework is not a product by itself. Its consumers are apps such as
+Matrix Player, UI Demo and VideoPlayer. API decisions favour the next consumer,
+not the current demo or the first app.
+
+\subsection{2. Quality goals (non-negotiables)}\label{2-quality-goals-non-negotiables}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Auditable from zero.} A new engineer or AI can start at \texttt{docs/} and trace
+  any feature to its module, public contract, test and owner without tribal
+  knowledge.
+\item
+  \textbf{Test-driven.} Pure logic runs as unit tests anywhere; GPU paths have
+  headless probes; every bug fix starts with a failing test. Refactors are
+  behaviour-preserving and proven by tests, not by inspection.
+\item
+  \textbf{Remarkable performance, measured.} No performance claim without a
+  baseline. Steady-state UI must not allocate per frame. The renderer keeps
+  its fast paths: SDF shapes for primitives, MSDF for text, lazy compute
+  rasterizer, two frames in flight where possible.
+\item
+  \textbf{Stability and reliability by construction.} Owned Vulkan objects have
+  explicit ownership, checked results, validation-clean teardown, and tested
+  recovery paths (resize, minimize, surface loss, device loss, HDR downgrade).
+\item
+  \textbf{Pay for what you use.} Unused subsystems must not tax the app\textquotesingle s binary,
+  startup, memory or build time. This is an engineering property, not a code
+  generator trick.
+\item
+  \textbf{One canonical place per fact.} Code comments hold invariants and
+  contracts; rationale and history live in \texttt{docs/decisions/}. \texttt{AGENTS.md},
+  \texttt{CLAUDE.md} and the docs must not contradict each other.
+\end{enumerate}
+
+Non-goals for this phase:
+
+\begin{itemize}
+\tightlist
+\item
+  A QML-style runtime UI language.
+\item
+  A source generator that rewrites or forks framework internals per app.
+\item
+  Rewriting the public API wholesale for style. Correctness, boundaries and
+  testability come first; naming/namespace cleanup is a later, mechanical pass.
+\item
+  Retaining every historical behaviour that blocks a clean boundary. Old
+  behaviour can be kept behind a compatibility shim for one release, then
+  removed deliberately.
+\end{itemize}
+
+\subsection{3. Decisions locked (2026-10-31)}\label{3-decisions-locked-2026-10-31}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{First slice:} docs + test harness + WIP/type cleanup. No renderer split or
+  \texttt{ui/} move until the safety net is green.
+\item
+  \textbf{Compatibility:} keep source compatibility for existing consumers. Keep
+  include names and the \texttt{vk\_canvas\_core} umbrella working; add
+  \texttt{vk\_canvas\_ui} as a new target. \texttt{vk\_canvas\_core} may include UI for one
+  transition cycle; \texttt{vk\_canvas\_engine} is the precise base+draw+gpu target.
+\item
+  \textbf{\texttt{ui/} location:} inside \texttt{Vk\_Canvas\_Lb\_LAW}, built as \texttt{vk\_canvas\_ui}.
+  Extract to a repository only if it gains independent consumers.
+\item
+  \textbf{Test style:} plain \texttt{assert()} with CTest discovery; no test framework. A
+  tiny helper header is allowed, not a framework.
+\item
+  \textbf{\texttt{archive}:} move to \texttt{wip/} for now; revisit when a consumer needs generic
+  persistence. Do not compile it into the engine without tests.
+\item
+  \textbf{Reference hardware/CI:} still open. The baseline doc must name the
+  machine, compiler, GPU/ICD and whether lavapipe is acceptable for GPU CI.
+\end{enumerate}
+
+\subsection{4. Target architecture}\label{4-target-architecture}
+
+\begin{verbatim}
+consumer app
+   |
+   +-- app_shell          program lifecycle, platform hosts, paths, input
+   |
+   +-- ui/                theme, type hierarchy, layout, widgets, UI state
+          |
+          +-- core/      engine: draw, text, input, GPU, data
+                 |
+                 +-- first_party/  image decode (font engine: separate repo, FONT_ENGINE_DIR)
+\end{verbatim}
+
+Dependency rules:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Layer & May depend on & Must never depend on \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{core/base} & C++ stdlib & Vulkan, platform SDKs, app concepts \\
+\texttt{core/input} & base & UI, GPU \\
+\texttt{core/draw} & base, font types & GPU, platform SDKs \\
+\texttt{core/gpu} & base, draw, platform seam & UI, app concepts \\
+\texttt{ui/} & base, input, draw & Vulkan, platform SDKs, \texttt{Renderer} \\
+\texttt{app\_shell} portable & base (only generic types) & UI, GPU \\
+platform hosts & gpu, platform SDKs & UI policy \\
+\end{longtable}
+}
+
+\texttt{ui/} is the toolkit. It draws through \texttt{Canvas} and reads \texttt{FrameInput}; it does
+not own a window, a device or a swapchain. That is what makes it testable on
+CPU and usable in any app shell.
+
+Module map:
+
+\begin{verbatim}
+core/
+  base/        types (Rect, Color, TextureHandle), log, animation,
+               text_buffer, undo_redo
+  input/       input.hh, keys.hh, frame_input, gesture
+  text/        text_cover, responsive_text
+  draw/        canvas, text_util
+  layout/      layout (dock/row/column/scale)
+  gpu/         renderer (+ split), overlay, image_layer, output_target,
+               headless, art_texture, platform.hh
+  capture/     headless capture tool
+  tests/       unit + probe tests
+ui/
+  theme/       colour roles, type roles, spacing, stroke, density
+  layout/      rows/columns/grid/scroll helpers built on core/layout
+  widgets/     button, toggle, radio, stepper, slider, list, table, text field
+  navigation/  pager, focus order
+  text/        hierarchy helpers, wrapping/ellipsis policy
+  tests/       CPU-only tests
+wip/           unported prototypes, clearly not part of any target
+\end{verbatim}
+
+Notes:
+
+\begin{itemize}
+\tightlist
+\item
+  Physical directories are meaningful only where they enforce a boundary.
+  \texttt{core/} vs \texttt{ui/} vs \texttt{wip/} is real. Splitting \texttt{core/gpu} into ten folders
+  would not be.
+\item
+  Include names stay stable where possible (\texttt{\#include\ "canvas.hh"}) by
+  propagating each module\textquotesingle s include directory through its CMake target. The
+  target is the contract; the path is an implementation detail.
+\item
+  CMake targets mirror modules: \texttt{vk\_canvas\_base}, \texttt{vk\_canvas\_draw},
+  \texttt{vk\_canvas\_gpu}, \texttt{vk\_canvas\_ui}, plus the compatibility umbrella
+  \texttt{vk\_canvas\_core} (base + draw + gpu, and \texttt{vk\_canvas\_ui} for one transition
+  cycle).
+\item
+  One file = one subsystem, so the linker\textquotesingle s object-file granularity matches
+  the auditor\textquotesingle s mental model. This is the main "pay for what you use" lever and
+  it costs no runtime performance.
+\end{itemize}
+
+Renderer split target (after pimpl):
+
+\begin{verbatim}
+gpu/renderer.hh            small public interface + unique_ptr<Impl> (public surface)
+gpu/renderer.cc            Impl ctor/dtor, draw(), cleanup
+gpu/renderer_api.cc        public Renderer forwarders (the only Impl accessor)
+gpu/renderer_impl.hh       private state shared by the TUs below
+gpu/renderer_device.cc     instance, surface, physical/logical device, queue, caps
+gpu/renderer_swapchain.cc  swapchain, render passes, framebuffers, sync, text composite
+gpu/renderer_camera.cc     external images, AHB/YCbCr, colour description (Android)
+gpu/renderer_text.cc       MSDF/MTSDF atlas, text VBO, atlas updates
+gpu/renderer_text_pipeline.cc  text pipeline, record, cleanup
+gpu/renderer_shapes.cc     SDF shape VBO/pipeline
+gpu/renderer_readback.cc   readback
+gpu/vk_check.hh            VCE_VK_CHECK macro for fatal init paths
+\end{verbatim}
+
+Exit criteria: no file over \textasciitilde600 lines; public header no longer includes
+\texttt{overlay.hh}, \texttt{image\_layer.hh} or the font atlas internals; \texttt{Renderer} is
+non-copyable/movable through its pimpl; all probes green. \textbf{Met 2026-10-31 at
+the time:} largest TU 534 lines, 14 tests pass (3 GPU, including MSDF via the
+font-engine submodule face). Phase 3 later grew \texttt{gpu/overlay.cc} to 677 lines;
+that is one subsystem, not a mixed TU.
+
+\subsection{5. Current state and audit findings (2026-10-31)}\label{5-current-state-and-audit-findings-2026-10-31}
+
+Strengths already present:
+
+\begin{itemize}
+\tightlist
+\item
+  The platform seam (\texttt{platform.hh}) is real and small.
+\item
+  The renderer has genuine fast paths and lazy allocation in the right places.
+\item
+  Pure modules (\texttt{layout}, \texttt{animated\_float}, \texttt{frame\_input}, \texttt{output\_target},
+  \texttt{text\_cover}, \texttt{gesture}, \texttt{pager}, \texttt{text\_buffer}, \texttt{undo\_redo}) have no Vulkan
+  or platform dependency and are testable.
+\item
+  \texttt{app\_shell} already splits portable code from the three hosts.
+\item
+  The code is comment-rich and records hard-won driver/platform knowledge.
+\item
+  The five pure tests pass today (\texttt{layout}, \texttt{animated\_float}, \texttt{frame\_input},
+  \texttt{output\_target}, \texttt{text\_cover}).
+\end{itemize}
+
+Problems that make auditing and testing harder:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+\# & Finding & Status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & No CTest harness; only \texttt{text\_cover\_test} is wired on Linux; the rest are manual \texttt{g++} commands. \texttt{App\_shell} tests need a consumer and a generated header. & done (Phase 0) \\
+2 & \texttt{core/gpu/renderer.cc} is 2,849 lines; \texttt{renderer.hh} exposes 60+ members and mixes device, swapchain, Android camera, MSDF, shapes and frame logic. One object file pulls all of it. & done (Phase 1: pimpl + 9 TUs) \\
+3 & \texttt{core/} contains uncompiled WIP files (\texttt{canvas\_host}, \texttt{vulkan\_state}, \texttt{compute\_context}, \texttt{text\_editor}, \texttt{archive}). Two include Android SDK headers, violating the core rule. & done (Phase 0) \\
+4 & \texttt{layout.hh} and \texttt{pager.hh} include \texttt{canvas.hh} only for \texttt{Rect}/\texttt{Color}, dragging the draw API into pure geometry. & done (Phase 0) \\
+5 & \texttt{Renderer}, \texttt{OverlayRasterizer}, \texttt{ImageLayer} and \texttt{ComputeContext} own Vulkan handles but are implicitly copyable: a copy is a double-free. & done (Phase 0) \\
+6 & Init paths mix exceptions with unchecked \texttt{vkCreate*} calls. A failure can leave a half-initialized renderer. & done (Phase 3) \\
+7 & No performance or binary-size baseline; no harness, no budget, no regression check. & done (Phase 4: size probes + budgets) \\
+8 & Long historical narratives live in code comments; rationale should move to ADRs, code should state invariants. & done (Phase 6: \texttt{docs/decisions/}) \\
+9 & \texttt{App\_shell/ui\_metrics} is a UI design system depending on a build-generated header; it belongs in \texttt{ui/theme} and blocks standalone builds. & done (Phase 2) \\
+10 & No dependency enforcement: core can include a platform header, or UI can include Vulkan, and nothing fails. & done (T2.1) \\
+\end{longtable}
+}
+
+\subsection{6. Roadmap}\label{6-roadmap}
+
+\subsubsection{Phase 0 --- Foundation and test harness (DONE)}\label{phase-0--foundation-and-test-harness-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Canonical roadmap and resume state
+\item[$\boxtimes$]
+  \texttt{docs/} skeleton: \texttt{VISION.md}, \texttt{ARCHITECTURE.md}, \texttt{MODULES.md},
+  \texttt{TESTING.md}, \texttt{PERFORMANCE.md}, \texttt{THIRD\_PARTY.md}
+\item[$\boxtimes$]
+  \texttt{dev/CMakeLists.txt} superbuild + \texttt{include(CTest)}; all existing pure
+  tests discovered by CTest
+\item[$\boxtimes$]
+  App\_shell test harness: dev-only stub for \texttt{ui\_min\_text\_size.gen.h},
+  guarded \texttt{generate\_ui\_min\_text\_size} dependency
+\item[$\boxtimes$]
+  \texttt{tools/check\_deps.py}: layer rules + compiled-source inventory
+\item[$\boxtimes$]
+  Header self-containment check
+\item[$\boxtimes$]
+  \texttt{tools/audit.sh}: configure, build, test, deps, headers, size report
+\item[$\boxtimes$]
+  Missing unit tests: \texttt{gesture}, \texttt{pager}, \texttt{text\_buffer}, \texttt{undo\_redo},
+  \texttt{canvas\_records}
+\item[$\boxtimes$]
+  Split \texttt{Pager::drawDots} into \texttt{pager\_draw.cc} (logic vs draw)
+\item[$\boxtimes$]
+  Move WIP to \texttt{wip/} with a README; remove Android SDK includes from
+  \texttt{core/}
+\item[$\boxtimes$]
+  Extract \texttt{core/base/types.hh} (\texttt{Rect}, \texttt{Color}); break \texttt{layout.hh} and
+  \texttt{pager.hh} from \texttt{canvas.hh}
+\item[$\boxtimes$]
+  Delete copy semantics on Vulkan owners; add static-assert test.
+  Copying an owner was never a supported operation; this turns a latent
+  double-free into a compile error.
+\item[$\boxtimes$]
+  Baseline: machine, compiler, test runtime, static-lib and minimal-link
+  binary size, frame timings if headless is available
+\end{itemize}
+
+Exit: \texttt{ctest} green on Linux; \texttt{tools/audit.sh} runs; docs match the tree; no
+behaviour change in any compiled module. \textbf{Verified 2026-10-31:} 11 Vk unit
+tests + 4 App\_shell tests pass; \texttt{audit:\ ok}; baseline in
+\texttt{docs/PERFORMANCE.md}.
+
+\subsubsection{Phase 1 --- Module boundaries and renderer split (DONE)}\label{phase-1--module-boundaries-and-renderer-split-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Create the module CMake targets (\texttt{vk\_canvas\_base}, \texttt{vk\_canvas\_draw},
+  \texttt{vk\_canvas\_gpu}, compatibility \texttt{vk\_canvas\_core}) and move the compiled
+  files with \texttt{git\ mv}.
+\item[$\boxtimes$]
+  Keep include names stable through each target\textquotesingle s PUBLIC include directory.
+  \texttt{App\_shell} keeps its portable "links nothing" property: it carries the
+  five module include roots itself instead of linking an engine target.
+\item[$\boxtimes$]
+  Map directories to modules in \texttt{tools/check\_deps.py} and enforce the
+  base/input/layout -\textgreater{} draw -\textgreater{} gpu edges plus the platform/WIP/UI rules.
+\item[$\boxtimes$]
+  Pimpl \texttt{Renderer}; split \texttt{renderer.cc} along device/swapchain/camera/text/
+  shapes/readback boundaries. Largest TU is 534 lines.
+\item[$\boxtimes$]
+  Decouple \texttt{output\_target.hh} from \texttt{vulkan.h} with the local
+  \texttt{SurfaceFormat}/\texttt{OutputFormat} description; the Vulkan compatibility
+  overload is available after vulkan.h and the renderer converts at the
+  swapchain boundary.
+\item[$\boxtimes$]
+  Add a headless smoke test for every draw path (shapes, MSDF, images,
+  overlay curves, clipping, rotation) and a \texttt{FrameStats} smoke test. MSDF
+  skips until a face is present; the other paths run.
+\item[$\boxtimes$]
+  Add \texttt{VCE\_VK\_CHECK} and an opt-in validation-layer Debug configuration
+  (\texttt{-DVCE\_VK\_VALIDATION=ON}).
+\end{itemize}
+
+Exit: files under budget; public surface smaller; tests green; a minimal
+consumer links only the modules it uses.
+
+\subsubsection{\texorpdfstring{Phase 2 --- \texttt{ui/} boundary (DONE)}{Phase 2 --- ui/ boundary (DONE)}}\label{phase-2--ui-boundary-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Create the \texttt{ui/} target (\texttt{vk\_canvas\_ui}); move \texttt{widgets}, \texttt{textarea},
+  \texttt{plotview} and \texttt{pager} out of \texttt{core/draw}.
+\item[$\boxtimes$]
+  Keep old include paths working through the compatibility umbrella for
+  one cycle. \texttt{vk\_canvas\_core} links \texttt{vk\_canvas\_ui}; new code links
+  \texttt{vk\_canvas\_ui} explicitly.
+\item[$\boxtimes$]
+  Add CPU-only widget geometry tests (pure geometry) and a text-field
+  UI-state test; both link \texttt{vk\_canvas\_ui}, not the renderer.
+\item[$\boxtimes$]
+  Add \texttt{ui/theme}: colour roles, type roles, spacing/stroke/density tokens.
+\item[$\boxtimes$]
+  Move the type-scale logic out of \texttt{app\_shell/ui\_metrics} into the base
+  layer (\texttt{core/layout/type\_scale.hh}); \texttt{ui/theme} re-exports it as
+  \texttt{ui::TypeScale}. App\_shell takes \texttt{minReadablePx} as an argument and
+  builds without a generated header.
+\end{itemize}
+
+Exit: \texttt{core/} contains no widgets; \texttt{ui/} source and headers have no Vulkan
+dependency; App\_shell portable builds without a generated header. \textbf{Met
+2026-10-31:} 16 CTest entries (13 unit + 3 gpu), \texttt{audit:\ ok};
+\texttt{check\_deps.py} enforces the UI inventory and the no-GPU include rule. The
+font-engine archive still puts libvulkan on the final link line; that is a
+transitive property of the submodule\textquotesingle s monolithic target, not a UI include.
+
+\subsubsection{Phase 3 --- Reliability hardening (DONE)}\label{phase-3--reliability-hardening-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Apply checked Vulkan calls everywhere; make partial init and teardown
+  symmetrical. Three policies in \texttt{gpu/vk\_check.hh}; the constructor catches,
+  cleans up and rethrows; init failures are reported instead of silently
+  disabling a layer.
+\item[$\boxtimes$]
+  Add validation, sanitizer and soak runs to the audit script. Validation
+  gating also found and fixed real defects: Slang\textquotesingle s default SPIR-V 1.5 was
+  invalid on the 1.1 device, unrequested \texttt{shaderDrawParameters}, and the
+  capture path reusing an image index across a swapchain rebuild.
+\item[$\boxtimes$]
+  Add surface-loss/resize/minimize tests and a device-loss error path.
+  \texttt{renderer\_lifecycle\_test} (headless), \texttt{Renderer::deviceLost()} /
+  \texttt{surfaceLost()}, \texttt{vk\_result\_test}.
+\item[$\boxtimes$]
+  Add fuzz targets (UTF-8/UTF-16, text buffer, HTML sidecar parser).
+  \texttt{dev/fuzz/} in both repositories; built only with clang + libFuzzer.
+  Archive stays quarantined in \texttt{wip/} (not compiled, no target).
+\item[$\boxtimes$]
+  Document the platform contract and the thread contract in
+  \texttt{docs/RELIABILITY.md}.
+\end{itemize}
+
+Exit: validation-clean, leak-free, fuzz-clean for covered parsers; recovery
+paths exercised. \textbf{Verified 2026-10-31:} 18/18 CTest entries at the time of
+Phase 3; validation zero
+issues on all four GPU binaries; ASan+UBSan full CTest leak-free; soak 5/5;
+three fuzz targets clean; \texttt{audit:\ ok}.
+
+\subsubsection{Phase 4 --- Pay-for-use and performance budgets (DONE)}\label{phase-4--pay-for-use-and-performance-budgets-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Enable function/data sections and GC sections in Release; measure.
+  \texttt{cmake/VceModules.cmake}; \texttt{-\/-gc-sections} cuts a primitive-only Canvas
+  app from 953 KB to 23 KB and pure widget geometry to 15 KB.
+\item[$\boxtimes$]
+  Split remaining monolithic TUs so archive granularity is fine.
+  \texttt{ui/widgets.cc} (730 lines) is now one TU per widget plus shared helpers.
+  The whole toolkit is only 32.8 KB larger than the one-widget probe, so an
+  app using a toggle keeps one widget object, not the 730-line monolith.
+\item[$\boxtimes$]
+  Add optional module switches only where measurements justify them.
+  None were added: section GC already removes unused primitives, and the
+  remaining archives are subsystem-sized. A module switch would add a
+  configuration matrix without a measured win.
+\item[$\boxtimes$]
+  Add LTO as an option; measure compile time and frame time.
+  \texttt{VCE\_CANVAS\_LTO} / \texttt{VCE\_DEV\_LTO}. Release build +4.3\%, binaries −0.4\ldots−0.8\%,
+  smoke-test frame CPU unchanged within noise. Opt-in, not default.
+\item[$\boxtimes$]
+  Turn bench numbers into budgets with a loose CI regression threshold.
+  \texttt{tools/size\_budgets.txt} + \texttt{tools/size\_report.sh}, run by
+  \texttt{tools/audit.sh}. Timing stays report-only until a real benchmark scene
+  exists; the smoke scene is too small to gate.
+\item[$\boxtimes$]
+  Publish the binary-size table per feature subset.
+  \texttt{docs/PERFORMANCE.md}, "Phase 4 pay-for-use baseline".
+\end{itemize}
+
+Exit: a documented, measured answer to "what does an app pay for parts it does
+not use". \textbf{Verified 2026-10-31:} \texttt{tools/audit.sh} green (18/18 CTest at the
+time, before the Phase 5 tests; validation, ASan+UBSan, soak, fuzz, size
+budgets); the probe table and LTO measurement are in \texttt{docs/PERFORMANCE.md}.
+
+\subsubsection{Phase 5 --- UI toolkit features (DONE)}\label{phase-5--ui-toolkit-features-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  \texttt{ui::Theme} (dark/light, token overrides, density).
+  \texttt{ui/theme/theme.hh}: \texttt{kDarkTheme}/\texttt{kLightTheme}, copy-and-override tokens,
+  \texttt{withDensity()} and \texttt{scaledSpacing()}.
+\item[$\boxtimes$]
+  \texttt{ui::TypeScale} and text roles (caption/secondary/body/title/header), with
+  wrapping/ellipsis policy. \texttt{ui::typeStyle()} is the single size+fit policy;
+  \texttt{ui::label()} consumes it.
+\item[$\boxtimes$]
+  \texttt{ui::Context} carrying \texttt{Canvas}, \texttt{FrameInput}, theme, metrics and per-frame
+  state; no boilerplate in apps. One context per frame owns begin/end.
+\item[$\boxtimes$]
+  \texttt{ui::Id} + state store for hot/active/focus/scroll; keyboard navigation.
+  \texttt{StateStore} also owns text-field state; Tab/Shift+Tab focus order,
+  Enter/Space activation, Escape blur, slider arrow/Page keys and a context
+  scroll list whose wheel/selection-reveal state is toolkit-owned.
+\item[$\boxtimes$]
+  Widgets migrated one at a time, each with a CPU-only test. Context
+  versions of toggle, radio, slider, button, text field, label/group header;
+  \texttt{context\_widgets\_test} has one assertion block per widget. The legacy
+  \texttt{widgets::} API is untouched.
+\item[$\boxtimes$]
+  Optional: a small declarative screen description interpreted by \texttt{ui/} for
+  hot reload and less boilerplate. \textbf{Not implemented:} the phase exit does
+  not need it, and a data interpreter would be a separate, opt-in layer.
+\item[$\boxtimes$]
+  Demo screen without hand-wired interaction state.
+  \texttt{ui/demo/settings\_screen.*} uses only app values plus \texttt{ui::Context};
+  \texttt{context\_demo\_test} drives it headlessly.
+\end{itemize}
+
+Exit: a demo screen can be built without hand-wiring every widget\textquotesingle s state, and
+the same screen is testable without a window. \textbf{Verified 2026-10-31:} 21/21
+CTest (17 unit + 4 GPU), including \texttt{theme\_test}, \texttt{context\_widgets\_test} and
+\texttt{context\_demo\_test}; \texttt{tools/audit.sh} green.
+
+\subsubsection{Phase 6 --- Audit closure (DONE)}\label{phase-6--audit-closure-done}
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Sync the workspace resume state (\texttt{status.md}, \texttt{context.md}, \texttt{todo.md})
+  with the verified Phase 5 tree instead of the stale Phase 2 checkpoint.
+\item[$\boxtimes$]
+  Add \texttt{docs/decisions/} with an index and ADRs for the irreversible choices:
+  module boundaries/umbrella, renderer pimpl split, Vulkan error policy,
+  pay-for-use/size budgets, immediate-mode UI, device/swapchain/output
+  selection, Android external images, growing GPU buffers, text fit/type
+  scale.
+\item[$\boxtimes$]
+  Move the long historical narratives out of code comments into those ADRs;
+  the comments keep the invariant plus a pointer. No behavior change.
+\item[$\boxtimes$]
+  Add the promised \texttt{vk\_canvas\_engine} INTERFACE target (base + draw + gpu)
+  so a consumer can avoid the UI umbrella; \texttt{vk\_canvas\_core} now links
+  \texttt{vk\_canvas\_engine} + \texttt{vk\_canvas\_ui}, and \texttt{-DVCE\_BUILD\_UI=OFF} removes the
+  toolkit from the build entirely (default ON).
+\item[$\boxtimes$]
+  Correct the stale \texttt{docs/PERFORMANCE.md} claim that SPIR-V validation
+  warnings were still Phase 3 work: Phase 3 pinned SPIR-V 1.3 and validation
+  is clean.
+\item[$\boxtimes$]
+  Resolve open decisions 1--3 in writing (reference machine/lavapipe,
+  \texttt{archive}, umbrella transition).
+\end{itemize}
+
+Exit: every audit finding has a status, every irreversible choice has an ADR,
+and the docs do not contradict the code. \textbf{Verified 2026-10-31:} 21/21 CTest,
+\texttt{check\_deps:\ ok}, header check and \texttt{tools/audit.sh} green; a test consumer links
+\texttt{vk\_canvas\_engine} without the toolkit.
+
+\subsubsection{Post-Phase-6 performance pass (DONE)}\label{post-phase-6-performance-pass-done}
+
+Not a new phase number: a measured review of the frame-build and shader hot
+paths after the audit closed.
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Compile shaders at \texttt{-O2} instead of Slang\textquotesingle s \texttt{-O1} default (the shape
+  fragment shader drops 550 -\textgreater{} 450 SPIR-V instructions).
+\item[$\boxtimes$]
+  Batch \texttt{Canvas} text/shape/curve emission into one vector growth per
+  primitive (rect+segment+triangle: 43.8 -\textgreater{} 17.3 ns).
+\item[$\boxtimes$]
+  Make \texttt{wrapText} single-pass via \texttt{prefixFitStyled} (4,400 chars: 0.048 -\textgreater{}
+  0.022 ms; one allocation per output line).
+\item[$\boxtimes$]
+  Remove per-frame UI string copies and the discarded scroll-list vector;
+  text fields write back only on change; App\_shell event pumps reuse their
+  pending vector.
+\item[$\boxtimes$]
+  Add \texttt{frame\_alloc\_test} (0 allocations over 10 warm frames) and
+  \texttt{text\_fit\_test} (wrap semantics + allocation bound).
+\item[$\boxtimes$]
+  Re-check the feature-probe size budgets after the pass; all six pass.
+\end{itemize}
+
+Not scheduled: re-baseline with a real scene if one is built. Overlay
+single-buffering, the coverage shader\textquotesingle s per-pixel sort, and text measure+emit
+double walks remain unmeasured costs (listed in \texttt{docs/PERFORMANCE.md}).
+
+\subsubsection{Phase 7 --- Generator decision gate (DEFERRED)}\label{phase-7--generator-decision-gate-deferred}
+
+Not triggered: Phase 4 measured section GC + per-widget TUs + module targets as
+sufficient for the current consumers, and Phase 5 added code without an
+unacceptable binary or build-time cost. Re-open only if a consumer reports one.
+
+If a generator is built, its contract is:
+
+\begin{itemize}
+\tightlist
+\item
+  It reads an app manifest (modules, widgets, features) and emits \textbf{build
+  configuration and app-level screen data/code}, never a fork of framework
+  source.
+\item
+  The framework keeps one audited implementation. Generated code stays out of
+  the framework\textquotesingle s audit surface and has a source map/provenance file.
+\item
+  No runtime interpreter in release unless the app opts in.
+\end{itemize}
+
+Rationale: a per-app source generator multiplies the code to audit, breaks
+debug symbols and makes a framework bug fix not reach every app. It solves a
+problem that link-time pruning usually solves better.
+
+\subsubsection{Repository consolidation --- fold App\_shell into the framework (IN PROGRESS)}\label{repository-consolidation--fold-app_shell-into-the-framework-in-progress}
+
+Decision agreed 2026-10-31. The two-library architecture did not change: only
+the repository count did. \texttt{app\_shell/} is now a top-level sibling of \texttt{core/},
+\texttt{ui/} and \texttt{platform/}; the source and target boundaries are unchanged.
+
+Why the repository boundary was the weak one:
+
+\begin{itemize}
+\tightlist
+\item
+  App\_shell was not independently consumable. The hosts include concrete
+  vk\_canvas headers (\texttt{win32\_platform.hh}, \texttt{wayland\_display.hh},
+  \texttt{wayland\_window.hh}, \texttt{renderer.hh}, \texttt{jni\_util.hh}, \texttt{fullscreen.hh}); the
+  portable half includes \texttt{type\_scale.hh} and \texttt{frame\_input.hh}. It is the
+  app-facing upper half of the platform layer.
+\item
+  Every consumer found (Matrix\_Player, VideoPlayer, whisper\_ui\_cpp) pinned both
+  repositories. The repo that uses \texttt{audio\_engine} alone (media\_player) does not
+  use App\_shell.
+\item
+  \texttt{tools/audit.sh} tested \texttt{\$WORKSPACE/App\_shell} and silently skipped it when
+  the sibling checkout was absent, so the repository\textquotesingle s own audit was not
+  self-contained.
+\item
+  Consumers pinned the pair by hand; nothing rejected a new App\_shell against an
+  old canvas, and a cross-repo change needed two commits in a fixed order.
+\item
+  App\_shell\textquotesingle s default \texttt{VK\_CANVAS\_DIR} (\texttt{../vk\_canvas}) did not exist in a normal
+  checkout; every consumer passed the path explicitly.
+\end{itemize}
+
+Work items:
+
+\begin{itemize}
+\tightlist
+\item[$\boxtimes$]
+  Import with \texttt{git\ subtree\ add\ -\/-prefix=app\_shell\ ...}; the temporary clone
+  was filtered to drop the 19 machine-specific \texttt{build/} and
+  \texttt{compile\_commands.json} files. 48 tracked files and the full history
+  remain.
+\item[$\boxtimes$]
+  Default \texttt{VK\_CANVAS\_DIR} to \texttt{\$\{CMAKE\_CURRENT\_SOURCE\_DIR\}/..}; keep
+  \texttt{app\_shell/CMakeLists.txt} as its own entry point and the repository free
+  of a root CMakeLists.
+\item[$\boxtimes$]
+  Add \texttt{app\_shell} to \texttt{dev/CMakeLists.txt} behind
+  \texttt{VCE\_DEV\_BUILD\_APP\_SHELL}; extend \texttt{check\_headers} to the top-level shell
+  headers; build \texttt{utf16\_fuzz} from \texttt{dev/fuzz/}.
+\item[$\boxtimes$]
+  Extend \texttt{check\_deps.py}: portable \texttt{app\_shell/*} may include
+  base/input/layout only; \texttt{app\_shell/os/*} may include platform SDKs and vk
+  platform/gpu headers; no \texttt{core/}, \texttt{ui/} or \texttt{platform/} file may include
+  \texttt{app\_shell/}; no UI in the portable half.
+\item[$\boxtimes$]
+  Remove the \texttt{\$WORKSPACE/App\_shell} branch from \texttt{audit.sh}; the same
+  \texttt{ctest} now runs 27 entries (23 unit + 4 GPU), including the four
+  app\_shell tests.
+\item[$\boxtimes$]
+  Resolve \texttt{vkGetPhysicalDeviceFeatures2} through \texttt{vkGetInstanceProcAddr}
+  (\texttt{671a5e8}): the NDK\textquotesingle s minSdk 26 \texttt{libvulkan.so} stub only exports the 1.0
+  entry points, so the direct call failed to link the Matrix Android app.
+\item[$\boxtimes$]
+  Matrix\_Player migrated (pin \texttt{dbd4c27}): the \texttt{framework/app\_shell}
+  submodule is gone, CMake/Gradle point at \texttt{framework/vk\_canvas/app\_shell},
+  and \texttt{computeUiMetrics()} calls pass the measured
+  \texttt{kMinReadableTextSizePx}. Linux \texttt{matrix\_player} and Android
+  \texttt{assembleDebug} build.
+\item[$\boxtimes$]
+  VideoPlayer migrated (pin \texttt{03c9cf7}): the submodule is gone, paths and
+  Gradle point at \texttt{framework/vk\_canvas/app\_shell}, and the compute shaders
+  use the explicit stage. Linux \texttt{video\_player} and Android \texttt{assembleDebug}
+  build.
+\item[$\boxtimes$]
+  whisper\_ui\_cpp migrated (pin \texttt{a5eb662}) the same way. Linux
+  \texttt{whisper\_destilado} and Android \texttt{assembleDebug} build.
+\item[$\square$]
+  Archive \texttt{minervarr/App\_shell}; do not delete it. (\texttt{gh} is not installed
+  here; this is a GitHub settings action.)
+\end{itemize}
+
+Exit: one checkout and one \texttt{ctest} cover both libraries; \texttt{check\_deps} enforces
+the app\_shell layer rules; \texttt{audit.sh} no longer looks outside the repository;
+the three consumers build against the merged tree; the standalone repository is
+archived. An ADR for the repository topology accompanies the import
+(\texttt{docs/decisions/0010-repository-topology.md}).
+
+Not part of this move: \texttt{audio\_engine} (it has a consumer that does not use
+canvas), the font engine (its own repository now), \texttt{img\_decode\_kit}.
+
+\subsection{7. Unused code policy}\label{7-unused-code-policy}
+
+What happens today:
+
+\begin{itemize}
+\tightlist
+\item
+  Source code always lives in the repository; it is not "in the program".
+\item
+  Each module archive (\texttt{vk\_canvas\_base}, \texttt{vk\_canvas\_draw}, \texttt{vk\_canvas\_gpu},
+  \texttt{vk\_canvas\_ui}) is searched per object file (one per \texttt{.cc}). If the app never
+  references a symbol from \texttt{plotview.o}, that object is not linked.
+\item
+  The renderer is split into subsystem TUs (ADR 0002), and widgets into one TU
+  per widget; using one widget pulls one widget object, not a monolith.
+\item
+  Without \texttt{-ffunction-sections\ -fdata-sections} + \texttt{-\/-gc-sections} (or MSVC
+  \texttt{/Gy\ /OPT:REF}), unused functions within a pulled object remain.
+\item
+  Compile time and audit surface are paid regardless of linking.
+\end{itemize}
+
+Order of work:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Split files by subsystem/widget. Free at runtime; improves audit and tests.
+\item
+  Enable function/data sections and GC in Release; measure with \texttt{size} and
+  \texttt{-\/-print-gc-sections}.
+\item
+  Add module targets so a consumer links \texttt{base}/\texttt{draw}/\texttt{gpu}/\texttt{ui} explicitly.
+\item
+  Add feature flags only for genuinely optional, costly subsystems.
+\item
+  Add LTO as an option; measure.
+\item
+  Only then consider a manifest-driven generator, and only for build
+  configuration/app screens.
+\end{enumerate}
+
+The QML comparison is useful as an authoring goal, not an implementation
+strategy. QML ships an engine and interprets a document; it does not generate a
+C++ program per app. If a declarative layer is wanted, model it as data
+interpreted by \texttt{ui/}, with hot reload in development and a compiled-in data
+table in release.
+
+\subsection{8. Testing policy}\label{8-testing-policy}
+
+Keep the family convention: plain \texttt{assert()}, \texttt{\#undef\ NDEBUG}, no test
+framework. Add a harness, not a framework.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Label & What & Runs where & Failure policy \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{unit} & pure logic, CPU only, no GPU/swapchain (a pure format adapter may include Vulkan headers) & Linux/Windows CI & must pass \\
+\texttt{gpu} & headless surface, real swapchain, pixel probes & local + optional CI (lavapipe) & skip (77) if unavailable \\
+\texttt{bench} & frame/startup/allocation/size measurements & local/nightly & regression report, not a hard gate at first \\
+\texttt{fuzz} & UTF-8/UTF-16, text buffer, HTML sidecar parser & clang + libFuzzer; \texttt{dev/fuzz/} & crash = bug \\
+\end{longtable}
+}
+
+Harness rules:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{dev/CMakeLists.txt} is a dev superbuild, not a root CMakeLists.
+\item
+  \texttt{ctest\ -\/-output-on-failure} is the one command. \texttt{tools/audit.sh} wraps
+  configure + build + test + dependency check + size report.
+\item
+  Every pure module gets a test binary. Modules without a test need a written
+  reason in \texttt{docs/MODULES.md}.
+\item
+  \texttt{canvas\_records\_test} inspects emitted \texttt{std::vector\textless{}float\textgreater{}} directly: record
+  counts, geometry, clipping, shape packing. CPU-only.
+\item
+  A header self-containment test compiles every public header alone.
+\item
+  A dependency script fails on forbidden edges (core/base -\textgreater{} Vulkan, ui -\textgreater{} gpu,
+  core -\textgreater{} platform SDK).
+\item
+  \texttt{static\_assert(!std::is\_copy\_constructible\_v\textless{}Renderer\textgreater{})} style checks pin
+  ownership rules.
+\item
+  GPU probes use the existing \texttt{exit\ 77} convention and stay optional.
+\item
+  Golden/pixel tests assert structural properties (background, known rect
+  centres, ink coverage) rather than exact hashes across drivers. Use lavapipe
+  for deterministic runs when available.
+\item
+  Fuzz targets live under \texttt{dev/fuzz/}; sanitizer builds are a CMake option.
+\end{itemize}
+
+Process rule: a refactor commit may move code and change include paths, but it
+must not change behaviour. Behaviour changes are separate commits with tests.
+
+\subsection{9. UI toolkit notes}\label{9-ui-toolkit-notes}
+
+The toolkit\textquotesingle s value is removing boilerplate, not hiding the engine:
+
+\begin{itemize}
+\tightlist
+\item
+  A screen is a function \texttt{void\ draw(ui::Context\&)}. Immediate mode stays.
+\item
+  The context owns per-frame state keyed by \texttt{ui::Id}: hover, active, focus,
+  scroll, text-edit state. Apps stop threading these through every call.
+\item
+  Theme is data: colour roles, type roles, spacing, stroke, radius, density.
+  \texttt{col::} becomes the default dark theme, not a global hardcoded palette.
+\item
+  Type hierarchy is one scale with a legible floor, not per-screen percentages.
+  Caption/secondary/body/title/header are roles, not magic numbers.
+\item
+  Widgets remain stateless functions over the context; each in its own TU so
+  unused widgets are not linked.
+\item
+  No retained scene graph, no runtime parser, no Vulkan in \texttt{ui/}.
+\end{itemize}
+
+\subsection{10. Documentation set (canonical)}\label{10-documentation-set-canonical}
+
+In \texttt{Vk\_Canvas\_Lb\_LAW/docs/}:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{VISION.md} --- why, quality goals, non-goals, principles.
+\item
+  \texttt{ARCHITECTURE.md} --- layers, dependency rules, frame/data flow, ownership.
+\item
+  \texttt{MODULES.md} --- module, files, LOC, deps, tests, status. Checked by a script.
+\item
+  \texttt{TESTING.md} --- tiers, commands, how to add a test, skip conventions.
+\item
+  \texttt{PERFORMANCE.md} --- baselines, budgets, how to measure.
+\item
+  \texttt{RELIABILITY.md} --- checked calls, ownership, recovery paths, thread contract.
+\item
+  \texttt{ROADMAP.md} --- this document.
+\item
+  \texttt{THIRD\_PARTY.md} --- submodules, licenses, generated files, provenance.
+\item
+  \texttt{decisions/NNNN-*.md} --- ADRs for irreversible choices.
+\end{itemize}
+
+\texttt{CLAUDE.md} and \texttt{AGENTS.md} become short pointers plus agent-specific rules,
+not duplicate architecture manuals. The root workspace \texttt{AGENTS.md} gets a
+"project charter" pointer and the current phase.
+
+\subsection{11. Decisions closed}\label{11-decisions-closed}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Reference hardware/CI:} decided 2026-10-31. The baseline is the local
+  machine recorded in \texttt{docs/PERFORMANCE.md} (Intel i7-11800H, Intel TGL UHD,
+  GCC 16.2.1, Mesa 26.2.4); size budgets are local-machine gates with recorded
+  provenance. CI, when added, may use lavapipe for deterministic correctness
+  runs only; it is not a timing or size baseline, and no timing gate belongs in
+  CI without a real benchmark scene.
+\item
+  \textbf{\texttt{archive}:} stays in \texttt{wip/} until a consumer needs generic persistence and
+  a test exists. It is not compiled into any target.
+\item
+  \textbf{\texttt{vk\_canvas\_core} transition:} the umbrella keeps linking \texttt{vk\_canvas\_ui}
+  until a consumer has migrated to \texttt{vk\_canvas\_engine} + \texttt{vk\_canvas\_ui}
+  explicitly. No consumer is present in this checkout, so there is no removal
+  date; removal is a deliberate change with a consumer build to prove it.
+\end{enumerate}
+
+\subsection{12. Commit discipline}\label{12-commit-discipline}
+
+\begin{itemize}
+\tightlist
+\item
+  One mechanical change per commit: docs, harness, tests, WIP move, types,
+  ownership, baseline.
+\item
+  Each commit builds and passes the tests that exist at that point.
+\item
+  \texttt{app\_shell/} is part of this repository. A change that spans the engine and
+  the shell is one commit; the old cross-repository ordering rule is retired.
+\item
+  Use \texttt{./git\_wrapper}, never plain \texttt{git\ commit}/\texttt{git\ push}.
+\item
+  Never delete files as part of this work. Move WIP files with \texttt{git\ mv} and
+  document why.
+\end{itemize}
+
+\end{document}

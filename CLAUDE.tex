@@ -1,0 +1,462 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{CLAUDE.md}\label{claudemd}
+
+\begin{quote}
+REFACTOR 2026-12-26 (supersedes the table below where they differ): \texttt{src\_VkCanvasLbLaw} is now ONLY essential code + \texttt{LICENSE} + \texttt{ESSENCE.tex}. \texttt{core/} was flattened to the root (\texttt{base/\ gpu/\ text/\ ...}), \texttt{platform/\{linux,windows,android\}} and \texttt{app\_shell/os} (Host implementations, Java) are no longer in \texttt{src\_}: they are glue, written as recipes in \texttt{recipes/} (\texttt{RECIPE\_LINUX\_WAYLAND.tex}, \texttt{RECIPE\_WINDOWS\_WIN32.tex}, \texttt{RECIPE\_ANDROID.tex}; render with lualatex) with runnable working copies in \texttt{test\_VkCanvasLbLaw/glue/\textless{}platform\textgreater{}}. \texttt{core/capture} -\textgreater{} \texttt{test\_VkCanvasLbLaw/capture}, \texttt{ui/demo} -\textgreater{} \texttt{test\_VkCanvasLbLaw/examples/ui/demo}. The font engine is the submodule \texttt{src\_VulkanFontEngine} of \texttt{src\_VkCanvasLbLaw} (root CMakeLists; no \texttt{core/}); the min-text-size tool is in \texttt{test\_VulkanFontEngine/tools/min\_text\_size}. See \texttt{ESTRUCTURA.tex} for the full path map.
+
+SPLIT LAYOUT (2026-12-25). vulkan\_canvas\_engine (vk\_canvas) is now THREE sibling repositories, none inside another:
+\texttt{src\_VkCanvasLbLaw} (engine only: root CMakeLists, \texttt{core/}, \texttt{ui/}, \texttt{app\_shell/}, \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/} code, LICENSE),
+\texttt{test\_VkCanvasLbLaw} (tests, probes, benchmarks, fuzzers, size probes, \texttt{tools/audit.sh}, \texttt{tools/check\_deps.py}, the top-level CMakeLists that builds and registers every test),
+\texttt{doc\_VkCanvasLbLaw} (this one: CLAUDE.md, README, USAGE*, CHANGELOG.tex, ADRs, manual, Lean proofs, baselines).
+Its siblings of other projects: \texttt{src\_VulkanFontEngine} (+ \texttt{test\_VulkanFontEngine}, which holds the Latin Modern test face) and \texttt{src\_VkCompute}.
+Build and test: \texttt{cmake\ -S\ test\_VkCanvasLbLaw\ -B\ build\ -G\ Ninja\ -DCMAKE\_BUILD\_TYPE=Debug\ \&\&\ cmake\ -\/-build\ build\ \&\&\ ctest\ -\/-test-dir\ build}.
+Variables (sibling defaults, the old names still work as overrides): \texttt{VK\_CANVAS\_DIR} (../src\_VkCanvasLbLaw), \texttt{FONT\_ENGINE\_DIR} (../src\_VulkanFontEngine),
+\texttt{VKC\_DIR} (../src\_VkCompute), plus \texttt{VCE\_DOC\_DIR} (../doc\_VkCanvasLbLaw) and \texttt{FONT\_ENGINE\_TEST\_DIR} (../test\_VulkanFontEngine) in test\_ (the latter only for the Latin Modern test face).
+OLD path -\textgreater{} NEW location (the text below still uses the OLD paths, historical):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+old path & new location \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{core/} (except \texttt{core/tests/}), \texttt{ui/} (except \texttt{ui/tests/}), \texttt{app\_shell/} (sources, \texttt{os/}, \texttt{cmake/}, Java glue, \texttt{dev/ui\_min\_text\_size.gen.h.in}), \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/*.cc\ *.hh}, \texttt{LICENSE} & \texttt{src\_VkCanvasLbLaw/} (same relative path) \\
+\texttt{core/CMakeLists.txt}, \texttt{ui/CMakeLists.txt}, \texttt{app\_shell/CMakeLists.txt} (test sections removed), no old root CMakeLists & \texttt{src\_VkCanvasLbLaw/} + new root \texttt{CMakeLists.txt} (libraries + shaders) \\
+\texttt{core/tests/*}, \texttt{ui/tests/*}, \texttt{app\_shell/tests/*} & \texttt{test\_VkCanvasLbLaw/tests/core/}, \texttt{tests/ui/}, \texttt{tests/app\_shell/} \\
+\texttt{dev/CMakeLists.txt} (superbuild) and the test sections of core/ui/app\_shell CMakeLists & \texttt{test\_VkCanvasLbLaw/CMakeLists.txt} (+ \texttt{cmake/AppShellTests.cmake}) \\
+\texttt{dev/vkc\_interop/} & \texttt{test\_VkCanvasLbLaw/tests/vkc\_interop/} \\
+\texttt{dev/bench/} (canvas\_bench, \texttt{golden\_hashes.txt}), \texttt{dev/fuzz/}, \texttt{dev/size/} & \texttt{test\_VkCanvasLbLaw/tools/bench/}, \texttt{tools/fuzz/}, \texttt{tools/size/} \\
+\texttt{app\_shell/dev/} (standalone app\_shell dev tree, \texttt{utf16\_fuzz}) & \texttt{test\_VkCanvasLbLaw/tools/app\_shell\_dev/} \\
+\texttt{tools/audit.sh}, \texttt{check\_deps.py}, \texttt{check\_test\_catalog.py}, \texttt{lean\_check.sh}, \texttt{size\_report.sh}, \texttt{size\_budgets.txt}, \texttt{lsan.supp}, \texttt{lsan\_keep\_dl.c} & \texttt{test\_VkCanvasLbLaw/tools/} \\
+\texttt{docs/*} (ROADMAP.md, TESTING.md, ARCHITECTURE.md, decisions/, manual/, baseline/ ...) & \texttt{doc\_VkCanvasLbLaw/} root (\texttt{ROADMAP.md}, \texttt{decisions/}, \texttt{manual/}, \texttt{baseline/} ...) \\
+\texttt{proofs/}, \texttt{CHANGELOG.tex}, \texttt{README.md}, \texttt{USAGE*.md}, \texttt{CLAUDE.md} & \texttt{doc\_VkCanvasLbLaw/} \\
+\texttt{app\_shell/CLAUDE.md}, \texttt{app\_shell/README.md}, \texttt{app\_shell/docs/}, \texttt{platform/linux/README.md}, \texttt{platform/windows/README.md}, \texttt{wip/README.md} & \texttt{doc\_VkCanvasLbLaw/} (same relative path) \\
+\texttt{git\_wrapper}, \texttt{git\_wrapper.exe} (root and \texttt{app\_shell/}) & not carried (binaries; use the system \texttt{git\_wrapper}) \\
+\texttt{platform/android/app/src/main/assets/shaders/*.spv} (6 compiled shaders), \texttt{platform/windows/audio\_engine.log} & not carried (build output / stray log; the Android build compiles the shaders) \\
+\texttt{.gitignore} & one new \texttt{.gitignore} per repository \\
+\texttt{.clangd}, \texttt{compile\_commands.json} (machine-generated) & not carried: run \texttt{clangd-ready\ ensure} in each repo \\
+\end{longtable}
+}
+
+The tests of the font engine (\texttt{vfe\_*}) are no longer run from the canvas tree: they live in \texttt{test\_VulkanFontEngine}. The old \texttt{ctest} of this tree had 54 tests (16 of them \texttt{vfe\_*}, run through the font engine checkout); it now has 38.
+This file lives here because the author\textquotesingle s workflow needs it; src\_VkCanvasLbLaw stays minimal on purpose.
+The test \texttt{canvas\_catalog\_check} reads \texttt{manual/chapters/appendix-test-catalogue.tex} of this repo and \texttt{canvas\_lean\_proofs} builds \texttt{proofs/} here (via \texttt{VCE\_DOC\_DIR}).
+\end{quote}
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+\begin{quote}
+\textbf{Direction and current phase:} read \texttt{docs/ROADMAP.md} before starting work.
+Irreversible choices and their rationale are in \texttt{docs/decisions/}.
+It carries the quality goals, target architecture, audit findings and the next
+action. The live checkpoint is in \texttt{../.opencode/status.md}.
+\end{quote}
+
+\subsection{What this is}\label{what-this-is}
+
+\texttt{vulkan\_canvas\_engine} (vk\_canvas) --- a reusable, cross-platform Vulkan canvas/UI engine library: 2D primitives (compute-rasterized curves + analytic-SDF shape quads), text (Sharp/Exact) in the separate \texttt{vk\_canvas\_text} library over the separate \texttt{vulkan\_font\_engine} repository (not vendored; \texttt{FONT\_ENGINE\_DIR}), image textures, immediate-mode widgets, and layout/animation/input helpers. Android + Windows backends today; the Linux/Wayland backend builds \texttt{vk\_canvas\_wayland}. Licensed AGPLv3 (see \texttt{LICENSE}). Consumed by other apps (e.g. \texttt{matrix\_player\_windows}) --- the \texttt{platform/} demos here exist to exercise the engine, but \texttt{core/} is the product. API-shaping decisions should favor consumers, not the demos.
+
+\subsection{Build Commands}\label{build-commands}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{\# Text needs the font engine, a SEPARATE repo. Default location is the sibling}
+\CommentTok{\# ../vulkan\_font\_engine; elsewhere pass {-}DFONT\_ENGINE\_DIR=\textless{}checkout\textgreater{}.}
+\FunctionTok{git}\NormalTok{ clone }\AttributeTok{{-}{-}recurse{-}submodules}\NormalTok{ https://github.com/minervarr/vulkan\_font\_engine ../vulkan\_font\_engine}
+\CommentTok{\# Shapes only (no engine needed): {-}DVCE\_WITH\_TEXT=OFF}
+
+\CommentTok{\# Android (Gradle project is self{-}contained in platform/android/)}
+\BuiltInTok{cd}\NormalTok{ platform/android}
+\ExtensionTok{./gradlew}\NormalTok{ assembleDebug      }\CommentTok{\# debug APK}
+\ExtensionTok{./gradlew}\NormalTok{ assembleRelease    }\CommentTok{\# release APK}
+\ExtensionTok{./install.bat}                \CommentTok{\# install on connected device}
+\ExtensionTok{./gradlew}\NormalTok{ clean              }\CommentTok{\# clean build artifacts}
+
+\CommentTok{\# Windows (vswhere {-}\textgreater{} vcvars64 {-}\textgreater{} Ninja {-}\textgreater{} cl)}
+\BuiltInTok{cd}\NormalTok{ platform/windows}
+\ExtensionTok{./Build.bat}                  \CommentTok{\# produces platform/windows/build/vk\_canvas.exe}
+
+\CommentTok{\# Unit tests + dependency/header checks (desktop dev tree)}
+\ExtensionTok{./tools/audit.sh}
+\end{Highlighting}
+\end{Shaded}
+
+\textbf{Prerequisites:}
+
+\begin{itemize}
+\tightlist
+\item
+  Android NDK 29.0.14206865 (set \texttt{ANDROID\_NDK\_HOME})
+\item
+  CMake 3.22.1+
+\item
+  FreeType sources --- vendored inside the separate \texttt{vulkan\_font\_engine} checkout under \texttt{\$FONT\_ENGINE\_DIR/third\_party/} (clone it with \texttt{-\/-recurse-submodules})
+\item
+  Slang compiler (\texttt{slangc}) from the Vulkan SDK --- resolved from \texttt{\$VULKAN\_SDK} (override with \texttt{-DVCE\_SLANGC=...}); required for recompiling shaders
+\item
+  Unit tests: pure-logic modules have plain \texttt{assert()}-based test exes (no framework) in \texttt{core/tests/}. \texttt{dev/CMakeLists.txt} is a dev-only superbuild with CTest; \texttt{tools/audit.sh} runs the dependency/header checks, 19 unit tests, 4 GPU tests, validation, ASan+UBSan, soak and libFuzzer. On Windows, \texttt{Build.bat} still builds the test exes; run them from \texttt{platform/windows/build/\textless{}name\textgreater{}.exe}. Rendering has no golden suite; the GPU probes exit 77 without shaders/assets and assert structural pixels. Test sources \texttt{\#undef\ NDEBUG} so asserts survive a Release build. See \texttt{docs/TESTING.md}.
+\end{itemize}
+
+\subsection{Shader Compilation}\label{shader-compilation}
+
+Shaders are written in \textbf{Slang} and compiled to SPIR-V into \texttt{platform/android/app/src/main/assets/shaders/} (packaged into the APK) or \texttt{platform/windows/build/assets/shaders/} (next to the Windows exe), via \texttt{vce\_compile\_slang()} / \texttt{vce\_compile\_slang\_stage()} (\texttt{cmake/VceShaders.cmake}, the one shader CMake module of this repo) per platform CMakeLists. \textbf{Every shader the renderer loads lives in this repo\textquotesingle s \texttt{shaders\_src/}} (13 files): \texttt{overlay\_vert/frag}, \texttt{image\_vert/frag}, \texttt{shape\_vert/frag} (see "SDF Shape Pipeline"), \texttt{composite\_vert/frag} (graphics) and \texttt{tiling}, \texttt{coverage} (compiled with \texttt{vce\_compile\_slang\_stage(...\ compute\ ...)}), plus the shared include \texttt{output\_encode.slang}. The font engine owns only its text shaders (\texttt{text\_vert/frag}, \texttt{glyph\_area}, \texttt{glyph\_resolve}); a consumer that needs text compiles those from \texttt{\$FONT\_ENGINE\_DIR/shaders\_src/} with its own \texttt{vce\_compile\_slang()} call. \texttt{cmake/check\_composite\_pc.cmake} checks \texttt{composite\_frag.slang}\textquotesingle s push block against \texttt{CompositePush} inside this repo.
+
+\texttt{slangc} is found from \texttt{-DVCE\_SLANGC=...}, else \texttt{\$VULKAN\_SDK/bin}, else \texttt{PATH}; if none, configuring fails with a message (no hard-coded SDK path).
+
+The compile path is intentionally \texttt{-emit-spirv-via-glsl\ -profile\ glsl\_450}: Slang\textquotesingle s direct SPIR-V emission targets version 1.5, which a Vulkan 1.1 instance/device rejects (validation VUID-VkShaderModuleCreateInfo-pCode-08737). glslang emits SPIR-V 1.3, valid for the 1.1 floor this engine requests. The graphics stage comes from each entry point\textquotesingle s \texttt{{[}shader(...){]}}; compute must be named with \texttt{-stage\ compute}.
+
+\textbf{Note:} \texttt{platform/windows/CMakeLists.txt}\textquotesingle s own standalone demo build does not compile \texttt{text\_vert/frag} (its demo draws no text). A consumer app that wants text (like \texttt{matrix\_player\_windows}) must compile those two from the font engine\textquotesingle s \texttt{shaders\_src/} in its own top-level \texttt{CMakeLists.txt}.
+
+To recompile a shader manually:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{slangc} \OperatorTok{\textless{}}\NormalTok{shader}\OperatorTok{\textgreater{}}\NormalTok{.slang }\AttributeTok{{-}entry}\NormalTok{ main }\AttributeTok{{-}target}\NormalTok{ spirv }\AttributeTok{{-}emit{-}spirv{-}via{-}glsl} \DataTypeTok{\textbackslash{}}
+    \AttributeTok{{-}profile}\NormalTok{ glsl\_450 }\AttributeTok{{-}I} \OperatorTok{\textless{}}\NormalTok{shader dir}\OperatorTok{\textgreater{}}\NormalTok{ {-}I }\OperatorTok{\textless{}}\NormalTok{repo}\OperatorTok{\textgreater{}}\NormalTok{/shaders\_src }\AttributeTok{{-}o} \OperatorTok{\textless{}}\NormalTok{output}\OperatorTok{\textgreater{}}\NormalTok{.spv}
+\CommentTok{\# compute shaders also need: {-}stage compute}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Architecture}\label{architecture}
+
+One platform-agnostic engine core plus thin per-platform backends:
+
+\begin{verbatim}
+core/                      # base/draw/text/gpu targets; vk_canvas_engine interface
+                           #   (base+draw+gpu, shapes only); vk_canvas_core is a
+                           #   deprecated alias (engine + text + ui), one release
+  base/                    # types, texture, vce_log, animated_float, text_buffer, undo_redo
+  input/                   # input, keys, frame_input, gesture
+  layout/                  # layout, type_scale
+  draw/                    # canvas: shapes, images, clip, rotation (NO text, no font)
+  text/                    # vk_canvas_text: TextCanvas, text_util, text_cover,
+                           #   responsive_text, font_assets, text_compat,
+                           #   text_atlas (the GPU atlas pass, a Renderer hook)
+  gpu/                     # renderer, overlay, image_layer, output_target,
+                           #   headless, art_texture, platform.hh (the seam),
+                           #   renderer_vk.hh (Vulkan interop + RenderPassHook)
+ui/                        # toolkit target: theme, type roles, context/state,
+                           #   widgets, textarea, plotview, pager, demo/
+wip/                       # unported prototype (archive), not compiled, no API
+shaders_src/               # ALL canvas shaders: overlay/image/shape/composite
+                           #   + tiling/coverage + output_encode.slang; the font
+                           #   engine's own shaders_src/ holds only text_* shaders
+platform/
+  android/                 # self-contained Gradle project: gradlew, build.gradle,
+                           #   settings.gradle, install/logcat/screenshot .bat,
+                           #   NDK glue + CMake entry, app/ module (manifest + assets)
+  windows/                 # self-contained Win32 backend (raw windows.h, no GLFW):
+                           #   Build.bat + build_msvc.ps1 + standalone CMakeLists
+  linux/                   # raw-Wayland backend (wayland-client + xkbcommon)
+first_party/
+  img_decode_kit/          # submodule-like dep (own core/CMakeLists.txt, no vk_canvas
+                           #   include anywhere in it): JPEG (turbojpeg if the consumer
+                           #   provides a `turbojpeg-static` target, else stb_image) +
+                           #   any other stb_image format, decoded/box-downsampled to
+                           #   the caller's target size. art_texture.cc is the thin
+                           #   Vulkan-aware wrapper that turns its output into a texture.
+\end{verbatim}
+
+Rules of the structure:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Core never includes platform SDK headers.} Platform needs go through \texttt{core/gpu/platform.hh}: \texttt{AssetReader} (shader/font bytes), \texttt{SurfaceProvider} (instance extensions + surface creation + extent; opaque \texttt{VceInstance}/\texttt{VceSurface}, no Vulkan in the header), \texttt{FrameWaker} (wake the render loop). Android implements these in \texttt{platform/android/android\_platform.\{hh,cc\}}.
+\item
+  \textbf{Feature use is capability-driven, never platform-hardcoded.} \texttt{Renderer} fills a \texttt{DeviceCaps} struct at physical-device selection; optional techniques gate on caps so mobile limits never cap PC.
+\item
+  The Android-only camera path (AHardwareBuffer import + ycbcr conversion) lives in \texttt{core/gpu/renderer\_camera.cc} under \texttt{\#if\ defined(\_\_ANDROID\_\_)}.
+\item
+  Each platform folder owns its CMake entry: \texttt{platform/android/CMakeLists.txt} (reached via \texttt{platform/android/app/build.gradle} → \texttt{externalNativeBuild.cmake.path}) and \texttt{platform/windows/CMakeLists.txt} (standalone project, reached via its \texttt{Build.bat}). Both \texttt{add\_subdirectory} \texttt{core/}; there is no root CMakeLists.
+\end{itemize}
+
+\subsubsection{Device and queue selection}\label{device-and-queue-selection}
+
+\texttt{pick\_physical\_device()} requires \texttt{VK\_KHR\_swapchain} and a \textbf{graphics} queue
+family that reports \texttt{vkGetPhysicalDeviceSurfaceSupportKHR} for this surface,
+then prefers a non-CPU device while keeping \textbf{enumeration order} among the
+rest. The order is the policy on purpose: ranking by device type would silently
+move a hybrid laptop to its dGPU --- and to its battery cost --- which is the
+user\textquotesingle s decision, not the library\textquotesingle s. If nothing qualifies it falls back to the
+old \texttt{devs{[}0{]}} + family 0 and says so in the log, so a consumer that used to work
+on an unusual ICD does not regress.
+
+The chosen family is used for the device queue, the command pool and
+\texttt{vkGetDeviceQueue} --- not a literal 0 (family 0 can be compute-only). The choice
+is logged once as \texttt{Device:\ \textless{}name\textgreater{}\ (\textless{}type\textgreater{}){[}\ {[}SOFTWARE{]}{]}} and exposed through
+\texttt{Renderer::deviceName()}, \texttt{deviceType()} (a \texttt{GpuType}), \texttt{isSoftwareDevice()} and
+\texttt{queueFamily()}, so an application can tell a real GPU from lavapipe instead of
+discovering it as "the UI runs at 2 fps".
+
+\subsubsection{Component Map}\label{component-map}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+File & Role \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{platform/android/main.cc} & Android NDK \texttt{android\_main()} entry \\
+\texttt{platform/android/app.hh/cc} & ALooper event loop, window lifecycle, seam wiring, test scene \\
+\texttt{platform/android/android\_platform.*} & Android impls of the platform.hh seams \\
+\texttt{core/gpu/renderer.hh} + \texttt{renderer\_*.cc} & Pimpl public interface (\texttt{renderer.hh}, Vulkan-free; raw handles and the \texttt{RenderPassHook} seam are in \texttt{renderer\_vk.hh}), private state (\texttt{renderer\_impl.hh}), and the device / swapchain / camera / text / shapes / readback TUs. Vulkan instance/device/swapchain; two frames in flight (see below); draws curve buffer, SDF shape quads, and text quads each frame \\
+\texttt{core/gpu/overlay.hh/cc} & Tiling + coverage compute rasteriser, composites over the frame. Its screen-size GPU resources (curve/tile/row buffers, output image --- the expensive part) are allocated \textbf{lazily on first non-empty \texttt{uploadCurves()}} --- a host that only uses \texttt{Canvas::useShapes()} (see below) never allocates them at all \\
+\texttt{core/draw/canvas.hh/cc} & Immediate-mode shape builder (no text: see \texttt{core/text/text\_canvas.hh/cc}, the \texttt{vk\_canvas\_text} target; link it explicitly for text). Two output modes per primitive: default emits 20-float curve records (compute-rasterized); \texttt{useShapes()} reroutes rect/rectOutline/segment/polyline/triangle into SDF shape quads instead (see "SDF Shape Pipeline") \\
+\texttt{core/gpu/art\_texture.hh/cc} & \texttt{createTextureFromImageFile()}: read a file via \texttt{AssetReader} → decode+scale via img\_decode\_kit → upload as a \texttt{Renderer} texture, one call. \texttt{mips} parameter (default true) --- pass false when the texture is drawn at ≥ its decode size (never minified): skips the mip chain, \textasciitilde33\% less VRAM, no per-upload blit pass \\
+\texttt{core/layout/layout.hh/cc} & Resolution-robust layout math (pure, no Vulkan): \texttt{UiScale} (proportional scale --- floored, uncapped, plus \texttt{cappedFactor} for vertically stacking layouts), \texttt{clampScroll}, \texttt{dockTop/Bottom/Left/Right} (carve strips off a container Rect in place), \texttt{centerIn}, \texttt{RowCursor}/\texttt{ColumnCursor} (gap-chaining). Compute layout from the surface size every frame with these instead of hardcoding pixels. Geometry sibling of \texttt{responsive\_text.hh} (which stays the text-size formula) \\
+\texttt{core/base/animated\_float.hh/cc} & \texttt{AnimatedFloat} + \texttt{easeLinear}/\texttt{easeInOutCubic}: per-frame interpolation primitive (call \texttt{update(dt)} each frame, read \texttt{value()}). Clamps at the target on overshoot; \texttt{set()} restarts from the current value. The renderer deliberately has no animation concept --- callers own these \\
+\texttt{core/input/frame\_input.hh/cc} & \texttt{FrameInput}: per-frame edge-detected input state implementing \texttt{input.hh}\textquotesingle s \texttt{InputSink} (\texttt{pointerWentDown}/\texttt{pointerWentUp} true only on the transition frame, \texttt{wheelDelta} accumulated per frame, \texttt{keysWentDown} keycode queue). Call \texttt{beginFrame()} once per frame \emph{before} pumping platform events. Saves every consumer hand-rolling event→immediate-mode accumulation \\
+\texttt{core/text/text\_util.hh/cc} & \texttt{truncateToWidth}/\texttt{splitTwoLines}/\texttt{wrapText} (measure-based, UTF-8-safe, work with any \texttt{FontStyle}), \texttt{textCenteredStyled} (centering measured with the same styled metrics it renders with), \texttt{stripHtmlToPlain} (flatten simple HTML sidecar files to readable paragraphs) \\
+\texttt{font.hh/cc}, \texttt{curve\_prims.hh/cc}, \texttt{raster\_font.*}, \texttt{outline\_cache.*} & (from submodule) FreeType wrapper / rounded-box record / per-size glyph cache / glyph-outline cache --- see the font engine\textquotesingle s own CLAUDE.md. There is no stroke-glyph fallback and no per-frame curve text: a \texttt{TextCanvas} with no text path asserts in Debug (set \texttt{TextCanvas::useTextAtlas} or \texttt{TextCanvas::useExactText}), see "Choosing a text path" \\
+\end{longtable}
+}
+
+\subsubsection{SDF Shape Pipeline (the analytic fast path for primitives)}\label{sdf-shape-pipeline-the-analytic-fast-path-for-primitives}
+
+\texttt{Canvas::useShapes(\&out)} reroutes \texttt{rect()}/\texttt{rectOutline()}/\texttt{segment()}/\texttt{polyline()}/\texttt{triangle()} into per-shape quads (14 floats/vert --- \texttt{Renderer::kShapeFloatsPerVert}) whose fragment shader (\texttt{shaders\_src/shape\_frag.slang}) evaluates the shape\textquotesingle s \textbf{exact analytic SDF} (rounded-box / rounded-box outline / capsule / triangle --- \texttt{shape\_frag.slang}\textquotesingle s \texttt{kind} field selects which) and converts distance to coverage, normalized by \texttt{fwidth(d)} so the antialiasing band is one \emph{screen} pixel under magnification. \texttt{rectOutline()} is the reusable border primitive: it strokes \emph{inside} the rectangle, so the border follows the corners instead of four straight lines squaring them off. A sharp box (radius 0) caps that band at one pixel: the derivative quad overestimates the corner kink (\textasciitilde2) and the extra width blurs a 1px staircase. Rounded boxes, capsules and triangles stay uncapped. This is deliberately NOT an atlas: a rounded rect is a \textasciitilde10-instruction closed-form distance function, cheaper than a texture fetch, and exact at every corner radius/size combination (an atlas can\textquotesingle t represent that continuous parameter space without either a cell explosion or blurry stretching). Reserve atlasing for what genuinely benefits from baking: text (finite glyph set, complex outlines, baked per size as exact coverage) and fixed complex artwork (logos/ornaments --- use a plain image texture via \texttt{art\_texture.hh}).
+
+When to add a new shape \emph{kind} vs. reach for an atlas instead: if it\textquotesingle s a \textbf{formula with parameters} (another primitive family), add a \texttt{kind} to \texttt{shape\_frag.slang} (a few lines, no VRAM cost, benefits every consumer at every size). If it\textquotesingle s a \textbf{fixed picture} with no parameters, it doesn\textquotesingle t belong in this pipeline at all --- bake it or texture it.
+
+\texttt{Canvas::useShapes(nullptr)} (the default) falls back to the original compute-rasterized curve path --- needed for rotated UI (shape params are screen-axis-aligned only; rotation isn\textquotesingle t supported on this path) and for anything that must go through the winding-fill compute rasterizer.
+
+The shape VBO \textbf{grows} (\texttt{ensureShapeVboCapacity}, same doubling as the text VBO). It used to silently truncate at 2048 quads; a bitmap UI that emits one rect per pixel-run (Terminus in Matrix Player) died mid-glyph there --- later letters, list rows, and anything drawn after (the transport bar) vanished. If an allocation genuinely fails, the fallback rounds down to a whole quad so the tail is a missing shape, never half of one.
+
+\subsubsection{Frames in flight}\label{frames-in-flight}
+
+\texttt{Renderer} runs two frames in flight (\texttt{kFramesInFlight\ =\ 2}): separate fences/semaphores and per-frame copies of every CPU-written dynamic buffer (text VBO, shape VBO), so the CPU can build frame N+1 while the GPU executes frame N. \textbf{Exception:} the overlay\textquotesingle s compute-rasterizer path (curve buffer, tile/row buffers, output image) is single-buffered --- \texttt{draw()} detects a non-empty \texttt{overlay\_curves} argument and serializes that frame against the other slot automatically, so curve-path hosts (Android\textquotesingle s demo, any rotated UI) get the old fully-serial behavior for free with no extra code. A host that only ever uses the SDF shape path (empty curve buffer every frame) gets full double-buffered overlap.
+
+\subsubsection{Font engine (separate repository)}\label{font-engine-separate-repository}
+
+\texttt{vulkan\_font\_engine} is not part of this repo (erased from it in refactor phase 5). The three shared checkouts (\texttt{Vk\_Canvas\_Lb\_LAW}, \texttt{vulkan\_font\_engine}, \texttt{vk\_compute}) live once, side by side, in \texttt{/home/nerio/code/minervarr}; \texttt{FONT\_ENGINE\_DIR}, \texttt{VK\_CANVAS\_DIR} and \texttt{VKC\_DIR} default to those siblings, and apps are built with the three shared sibling folders (no nested copies). \texttt{cmake/VceFontEngine.cmake} defines the variable (default \texttt{\textless{}repo\textgreater{}/../vulkan\_font\_engine}) and \texttt{VCE\_WITH\_TEXT} (default ON; OFF = shapes only, the engine is never read). The engine has first-party sfnt parsing, outline extraction, a shaper and variable-font support; FreeType is only a test oracle (T9), not a runtime dependency. Its \texttt{core/} builds \texttt{font\_core} (CPU only: sfnt/outline/shaper/variable fonts, GPOS kerning, \texttt{RasterFont}, \texttt{OutlineCache}; no Vulkan) and \texttt{font\_gpu} (\texttt{GlyphBaker}, \texttt{gpu\_util}; Vulkan); the deprecated \texttt{vk\_font\_core} alias was removed (T16), so link \texttt{font\_core}/\texttt{font\_gpu} directly, and the engine\textquotesingle s Android demo was deleted. \texttt{CurveRasterizer}, \texttt{MsdfTextRenderer} and the stroke glyphs were erased in the text cut (git history). The engine-specific text shaders (\texttt{text\_*}, \texttt{glyph\_*}) and the CurveRecord producer (\texttt{vfe::kCurveFloats}) live here; tiling/coverage/composite sources are owned by this repo. The two libraries have separate asset seams: vk\_canvas owns the global \texttt{AssetReader} (\texttt{core/base/asset\_io.hh}, re-exported by \texttt{core/gpu/platform.hh}; desktop \texttt{FileByteReader} is in \texttt{app\_shell/os/}), the engine owns \texttt{vfe::AssetReader}. Hand a canvas reader to a font-engine call through the thin wrapper \texttt{VfeAssets} (\texttt{core/text/font\_assets.hh}).
+
+\subsubsection{Per-frame consumer pattern}\label{per-frame-consumer-pattern}
+
+How the pure-logic helpers compose in a host\textquotesingle s render loop (the demos and consumer apps all follow this shape):
+
+\begin{verbatim}
+frameInput.beginFrame();          // clear last frame's edges FIRST
+pumpPlatformEvents();             // backend feeds InputSink -> FrameInput
+anim.update(dtSeconds);           // advance AnimatedFloats
+Rect screen{0, 0, w, h};          // recompute layout from the CURRENT size
+// ui::Context owns this frame's binding to Canvas + input + theme + StateStore.
+ui::Context ui(canvas, frameInput, uiState, theme, metrics);
+screenApp(ui, appState);          // ui::toggle/radio/slider/button/textField
+\end{verbatim}
+
+\texttt{ui::StateStore\ uiState} is a long-lived member; \texttt{ui::Context} is constructed per
+frame (its ctor calls \texttt{beginFrame()}, its dtor applies focus/pointer cleanup).
+The legacy pattern --- hit-test with \texttt{frameInput.pointerWentDown/pointerX/Y}
+against widget geoms and draw via \texttt{Canvas} + \texttt{widgets::} --- still works; context
+widgets are additive.
+
+Layout is recomputed every frame from the surface size (cheap, pure math) --- never cached against a stale resolution.
+
+\subsection{Choosing a text path (for humans and AIs)}\label{choosing-a-text-path-for-humans-and-ais}
+
+\textbf{Text is the \texttt{vk\_canvas\_text} library (\texttt{core/text/}), not part of Canvas.} Link \texttt{vk\_canvas\_text}, \texttt{\#include\ "text\_canvas.hh"} and call \texttt{TextCanvas::of(canvas)} (one \texttt{TextCanvas} per Canvas; it holds the font state and emits into the Canvas\textquotesingle s own streams under its clip and rotation). \texttt{Canvas} has no \texttt{text()}, \texttt{useTextAtlas()} or font include; \texttt{vk\_canvas\_draw} links no font target (\texttt{tools/check\_deps.py} enforces it). Old call style: \texttt{\#include\ "text\_compat.hh"} and \texttt{textOf(canvas).text(...)}; the migration table is in \texttt{CHANGELOG.tex}. The GPU atlas pipeline (\texttt{vce::uploadTextAtlas(renderer,\ font)}, \texttt{text/text\_atlas\_*.cc}) is a \texttt{RenderPassHook} in \texttt{vk\_canvas\_text}; \texttt{vk\_canvas\_gpu} knows no font type. In the table below the "TextCanvas call" column is a \texttt{TextCanvas} method (\texttt{tc} = \texttt{TextCanvas::of(canvas)}).
+
+Text has exactly two paths (three until the author retired the distance-field path on 2026-12-23; the code is under the git tag \texttt{mtsdf-final}). Pick by what the text does, never by taste:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Path & Font object & TextCanvas call & Use it when \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\textbf{Sharp} (default) & \texttt{RasterFont}, one bake per size & \texttt{tc.useTextAtlas(\&raster,\ \&quads)} & Live UI whose text is static: labels, lists, editors. One quad per glyph per frame. \\
+\textbf{Exact} & \texttt{vfe::OutlineCache} & \texttt{tc.useExactText(\&cache,\ face)} & Text that \textbf{rotates or scales continuously} (until the font engine\textquotesingle s exact-curve GPU path, phase F3, replaces it) and offline export (render a frame to a file at any size/rotation). Outlines are transformed on the CPU every frame and filled as winding records: heavy by design. \\
+\end{longtable}
+}
+
+Rules:
+
+\begin{itemize}
+\tightlist
+\item
+  Sharp is the default for live UI. If you do not know which, it is Sharp.
+\item
+  \texttt{TextCanvas::textTransformed(str,\ x,\ y,\ size,\ radians,\ color)} rotates on every path; Sharp\textquotesingle s per-size coverage blurs when rotated, so text that really rotates or scales uses Exact (accept its cost for that text only).
+\item
+  Exact is never the implicit default for static text in the canvas (Sharp is); nothing in the canvas selects it for you, and labels or lists in canvas demos use Sharp. An app may choose Exact as its own default for quality: Manito does, since 2026-12-24, running on the GPU through vk\_compute, which imports the Renderer\textquotesingle s device (\texttt{vce::vk::deviceInterop}); the Renderer enables \texttt{bufferDeviceAddress} and timeline semaphores when the device offers them.
+\item
+  Sharp now defaults to 8 subpixel phases, grid 1/1024 px, flatten 1/2048 px and overlap union (declared pixel changes T20/T25/T29). An R16\_UNORM atlas exists (\texttt{RasterFont::setCoverage16}, off by default); probe \texttt{text\_r16\_probe} passes on RTX 3050 and Intel UHD (316 / 476 of 102400 px differ, max 3 / 2).
+\item
+  Never render continuously just to animate static text. Draw it once (Sharp) and let the host redraw on change; an event-driven host calls \texttt{Renderer::takeTextAtlasBaked()} to know when one more frame is needed.
+\item
+  With no text path set, text asserts in Debug (\texttt{no\ font\ set:\ call\ TextCanvas::useTextAtlas\ (Sharp)\ or\ TextCanvas::useExactText\ (offline)}).
+\item
+  Sizes need no host bookkeeping: pass a \textbf{non-const} font to \texttt{vce::uploadTextAtlas(renderer,\ font)} (\texttt{text\_atlas.hh}) once and \texttt{draw()} bakes the missing sizes itself (the glyph shows on the next frame). Do not write a \texttt{hasMisses()/bakeMisses()/re-upload} loop.
+\item
+  The old MTSDF-named names (\texttt{useMsdf}, \texttt{initMsdf}, \texttt{msdfFont}, \texttt{quadMsdfRect}) were REMOVED on 2026-12-23; use \texttt{TextCanvas::useTextAtlas}, \texttt{vce::uploadTextAtlas}, \texttt{textAtlas}, \texttt{quadAtlasRect}. The migration table is in \texttt{CHANGELOG.tex}.
+\end{itemize}
+
+\subsection{Frames are drawn on demand}\label{frames-are-drawn-on-demand}
+
+Author\textquotesingle s requirement (2026-12-19): the GPU must not burn on any option. \textbf{Never render continuously to animate static content; request frames.} A live app draws only after input, a window event, \texttt{Host::requestFrame()} / \texttt{invalidate()}, a cross-thread \texttt{postAppEvent()}, or while an animation asks for its next frame (\texttt{FrameScheduler::endFrame(animating,\ ...)}); \texttt{Host::pump(frames.haveWork())} blocks with no timeout otherwise. A text bake (\texttt{Renderer::takeTextAtlasBaked()}) schedules exactly one extra frame. Continuous drawing is the explicit opt-in \texttt{FrameScheduler::setContinuous(true)}, never a default and never a way to show something that does not move. Details: \texttt{app\_shell/CLAUDE.md}, measurements: \texttt{docs/PERFORMANCE.md}.
+
+\subsection{Color policy (why there is no "grayscale mode")}\label{color-policy-why-there-is-no-grayscale-mode}
+
+Everything draws with a full \texttt{Color\ \{r,g,b,a\}} (\texttt{canvas.hh}); a grayscale look is app policy --- pass equal-channel Colors. Deliberately NOT an engine mode: writing R==G==B saves nothing (the swapchain is 4-channel BGRA/RGBA regardless, so fill-rate/bandwidth are identical), and narrowing the API to a single gray channel would break color-capable consumers for zero performance gain. This was evaluated concretely against the \texttt{windows\_ui\_demo} repo\textquotesingle s "grayscale-by-construction" pipeline before being rejected here.
+
+\subsection{UI capture (headless PNG snapshots --- dev tooling)}\label{ui-capture-headless-png-snapshots--dev-tooling}
+
+\texttt{core/gpu/headless.hh} + \texttt{core/capture/} render UI states off-screen and write lossless PNGs --- no window, no compositor. It\textquotesingle s built on three pieces:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{HeadlessSurfaceProvider}} (\texttt{core/gpu/headless.hh}) --- a \texttt{SurfaceProvider} backed by \texttt{VK\_EXT\_headless\_surface}. The whole \texttt{Renderer} path (swapchain, render pass, pipelines, \texttt{draw()}) runs unchanged; the swapchain just presents to nothing. Check \texttt{headless\_surface\_supported()} first (the extension is per-ICD; Mesa lavapipe has it).
+\item
+  \textbf{\texttt{Renderer::readbackLastFrame(rgba\_out,\ w,\ h)}} --- copies the last \texttt{draw()}n image to host memory as tightly-packed RGBA8 (the target is \texttt{VK\_FORMAT\_R8G8B8A8\_UNORM}, so bytes are PNG-ready, no swizzle). Swapchain images carry \texttt{TRANSFER\_SRC} usage for this; harmless to the windowed path. Not a hot path (waits for device idle).
+\item
+  \textbf{\texttt{vkc::capture\_main(argc,\ argv,\ scenarios,\ cfg)}} (\texttt{core/capture/capture.hh}, built as \texttt{vk\_canvas\_capture}) --- the generic runner. An app supplies \texttt{Scenario\{path,\ render\}} entries (\texttt{render} draws one state into a Renderer) and a \texttt{CaptureConfig\{init\}} (one-time setup, e.g. \texttt{uploadTextAtlas}); the runner renders each and writes \texttt{\textless{}out\textgreater{}/\textless{}path\textgreater{}.png}, creating the directory tree. Flags: \texttt{-\/-out\ DIR}, \texttt{-\/-frame\ WxH} (default = \texttt{CaptureConfig::default\_frame\_w/h}, 1280x720; no window system is asked), \texttt{-\/-scale\ N} (1..8 supersample), \texttt{-\/-only\ SUBSTR}, \texttt{-\/-list}.
+\end{itemize}
+
+Nomenclature is the app\textquotesingle s: \texttt{NN-label} segments, \texttt{/} for parent/child (\texttt{"20-recording/10-warn"} → \texttt{20-recording/10-warn.png}). Captures are deterministic --- build synthetic states, don\textquotesingle t depend on live devices.
+
+\textbf{Debug-only}: gate the consumer\textquotesingle s capture target on \texttt{CMAKE\_BUILD\_TYPE\ STREQUAL\ "Debug"} (precedent: scanersito\textquotesingle s \texttt{two\_window\_spike}). \texttt{vk\_canvas\_capture} takes \texttt{stb\_image\_write.h} from \texttt{first\_party/img\_decode\_kit/core/} (the one vendored stb directory, next to \texttt{stb\_image.h}; public domain). \texttt{-\/-depth\ 16} and a no-swapchain offscreen mode (for on-device Android capture) are noted future work --- the \texttt{Scenario}/\texttt{capture\_main} contract is stable across both.
+
+\subsection{Committing and pushing}\label{committing-and-pushing}
+
+Use the wrapper at the repo root --- never plain \texttt{git\ commit}/\texttt{git\ push}:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{git\_wrapper.exe save }\StringTok{"Short summary"}\NormalTok{     :: stage}\AttributeTok{{-}all}\NormalTok{ + commit + push in one step}
+\NormalTok{git\_wrapper.exe commit }\StringTok{"Short summary"}\NormalTok{   :: commit only (review, then \textasciigrave{}git\_wrapper push\textasciigrave{}}\KeywordTok{)}
+\end{Highlighting}
+\end{Shaded}
+
+It forces author/committer to \texttt{nava\ \textless{}nava@noreply.com\textgreater{}}, strips \texttt{Co-Authored-By:}/"Generated with" lines from the message, and pushes submodules before the parent (pinned/detached third-party submodules are skipped). See \texttt{USAGE\_gitWrapper.md}.
+
+\subsection{Project Configuration}\label{project-configuration}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{App ID}: \texttt{io.nava.vkcanvas}
+\item
+  \textbf{Native library}: \texttt{vk\_canvas} (loaded by \texttt{NativeActivity})
+\item
+  \textbf{Min SDK}: 26 (Android 8.0); \textbf{Compile SDK}: 37
+\item
+  \textbf{ABIs}: \texttt{armeabi-v7a}, \texttt{arm64-v8a}, \texttt{x86\_64}
+\item
+  \textbf{C++ standard}: C++17, \texttt{-O2}
+\end{itemize}
+
+\end{document}

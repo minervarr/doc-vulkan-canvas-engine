@@ -1,0 +1,136 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{\texorpdfstring{0002 --- \texttt{Renderer} pimpl and subsystem translation units}{0002 --- Renderer pimpl and subsystem translation units}}\label{0002--renderer-pimpl-and-subsystem-translation-units}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+\texttt{core/gpu/renderer.cc} was 2,849 lines and \texttt{renderer.hh} exposed more than 60
+members: instance/device/queue setup, swapchain and render passes, Android camera
+import, MSDF atlas and text pipeline, SDF shapes, readback and frame pacing. One
+\texttt{Renderer} object file therefore pulled every subsystem into any consumer, and
+the public header dragged in \texttt{overlay.hh}, \texttt{image\_layer.hh} and font-atlas
+internals. Changing a private field recompiled every consumer.
+
+Splitting the file was necessary, but the public header also had to stop being
+the private state definition.
+
+\subsection{Decision}\label{decision}
+
+\texttt{Renderer} holds \texttt{std::unique\_ptr\textless{}Impl\textgreater{}}. The public header declares the API and
+the pimpl; \texttt{Impl} lives in \texttt{renderer\_impl.hh}, which is private to \texttt{core/gpu}.
+Public member functions are thin forwarders in \texttt{renderer\_api.cc}; they are the
+only place that touches \texttt{Impl} from the public surface.
+
+The implementation is split by subsystem:
+
+\begin{verbatim}
+renderer.cc            Impl ctor/dtor, draw(), cleanup
+renderer_api.cc        public forwarders
+renderer_device.cc     instance, surface, physical/logical device, caps, output target
+renderer_swapchain.cc  swapchain, render passes, framebuffers, sync, text composite
+renderer_camera.cc     external images, AHardwareBuffer/YCbCr (Android)
+renderer_text.cc       MSDF/MTSDF atlas, text VBO, atlas updates
+renderer_text_pipeline.cc  text pipeline, record, cleanup
+renderer_shapes.cc     SDF shape VBO/pipeline
+renderer_readback.cc   readback
+\end{verbatim}
+
+\texttt{Renderer} is non-copyable and non-movable. \texttt{OverlayRasterizer} and
+\texttt{ImageLayer} are non-copyable owners with explicit \texttt{cleanup()}.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  The public header no longer exposes overlay, image-layer or atlas internals.
+\item
+  Compile time and archive granularity improve: a consumer that pulls the
+  renderer object pulls \texttt{renderer.o}, and the other subsystem objects only when
+  their symbols are referenced. The largest renderer TU was 534 lines at the
+  split; \texttt{overlay.cc} is larger (677 lines) but is one subsystem, not a mixed
+  TU. \texttt{docs/MODULES.md} keeps the current line counts.
+\item
+  Construction has exactly one cleanup path: \texttt{cleanup()} is idempotent and the
+  constructor\textquotesingle s catch block calls it, so a throw after \texttt{vkCreateInstance} does
+  not leak earlier objects. See ADR 0003.
+\item
+  An ABI change is unavoidable (the object layout changes), but the source API
+  is unchanged. This is acceptable because no binary-compatibility promise
+  exists between these libraries and their consumers.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Split the \texttt{.cc} without a pimpl.} The public header would still include
+  every private type and recompile consumers on private changes.
+\item
+  \textbf{Keep one file and rely on section GC.} GC removes unused functions at link
+  time but does not fix the header surface, compile time or audit readability.
+\item
+  \textbf{An abstract interface with virtual calls.} The renderer is a per-frame hot
+  path and has one implementation; a vtable would add indirection for no
+  extension point anyone asked for.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,126 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{platform/linux --- raw-Wayland backend}\label{platformlinux--raw-wayland-backend}
+
+Native Wayland, no X11/Qt/GTK/GLFW/libdecor. Only the protocol-level system
+libraries: \texttt{wayland-client} (wire marshalling --- the \texttt{user32.dll} of Wayland),
+\texttt{wayland-cursor} (cursor-theme loader shipped with wayland itself), and
+\texttt{xkbcommon} (keymap interpretation --- what \texttt{TranslateMessage} did on Win32).
+Built as the \texttt{vk\_canvas\_wayland} static library (see CMakeLists.txt); the
+xdg-shell C stubs are generated at build time by \texttt{wayland-scanner} from the
+system \texttt{wayland-protocols} XML.
+
+What each file provides:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{wayland\_platform.hh/cc} --- the \texttt{core/gpu/platform.hh} seams:
+  \texttt{FileAssetReader} (assets/ next to the executable, via \texttt{/proc/self/exe}),
+  \texttt{WaylandSurfaceProvider} (\texttt{VK\_KHR\_wayland\_surface} +
+  \texttt{vkCreateWaylandSurfaceKHR}; extent = the window\textquotesingle s configured size × buffer
+  scale), \texttt{EventFdFrameWaker} (eventfd written from any thread, polled by the
+  pump).
+\item
+  \texttt{wayland\_display.hh/cc} --- one connection: registry globals (compositor,
+  \texttt{xdg\_wm\_base} ping/pong, seat, shm, outputs), output list (position/mode/
+  scale/name; Wayland has no "primary" --- index 0 by convention), and
+  \texttt{dispatch(timeout\_ms)}, the \texttt{MsgWaitForMultipleObjects} equivalent: poll on
+  \{display fd, waker eventfd, key-repeat timerfd\}. Seat events are translated
+  into the engine\textquotesingle s \texttt{InputSink} (\texttt{core/input/input.hh}) --- the counterpart of
+  \texttt{win32\_translate\_input} --- routed by focused surface via \texttt{set\_sink()};
+  surfaces without a sink drop input (how a read-only mirror window ignores
+  clicks). Key codes are xkb keysyms mapped into \texttt{core/input/keys.hh}\textquotesingle s space; key
+  repeat is client-side on Wayland, re-emitted from a timerfd armed per the
+  compositor\textquotesingle s \texttt{repeat\_info}.
+\item
+  \texttt{wayland\_window.hh/cc} --- one xdg toplevel. A Wayland window has no size
+  until the first configure, so the constructor commits + roundtrips until
+  configured; only then may a \texttt{Renderer} be built on it. \texttt{set\_fullscreen()}
+  (no decorations needed --- ideal for kiosks; wlroots draws none anyway),
+  \texttt{closed()}/\texttt{take\_resized()} flags (the latter feeds
+  \texttt{Renderer::notifyResized()}), integer buffer-scale handling from the
+  outputs the surface enters.
+\end{itemize}
+
+Consumer loop shape (same as every backend):
+
+\begin{verbatim}
+WaylandDisplay display;                       // check display.valid()
+WaylandWindow  window(display, "title", "app.id", w, h);
+WaylandSurfaceProvider provider(display, window);
+FileAssetReader assets;
+Renderer renderer(provider, assets, 3);       // desktop: 3 images
+display.set_sink(window.surface(), &frameInput);
+bool dirty = true;                            // the first frame is owed
+while (!window.closed()) {
+    frameInput.beginFrame();
+    // Draw on demand: with nothing to draw, block (timeout -1). A wakeup
+    // is input, a configure, or display.waker().wake() from another thread.
+    if (!display.dispatch(dirty ? 0 : -1)) break;   // connection died
+    if (window.take_resized()) { renderer.notifyResized(); dirty = true; }
+    dirty = dirty || your_input_arrived();    // an event reached the sink
+    if (!dirty) continue;
+    dirty = false;
+    ... layout + canvas + renderer.draw(...) ...
+    // dirty = true here ONLY while something is still animating, or if
+    // renderer.takeTextAtlasBaked() returned true (one extra frame).
+}
+\end{verbatim}
+
+\end{document}

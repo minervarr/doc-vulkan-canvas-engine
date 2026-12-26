@@ -1,0 +1,125 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Decision records}\label{decision-records}
+
+This directory holds the rationale behind choices that are expensive to reverse.
+Code and headers state the contract; an ADR states why the contract is that way,
+what was rejected, and what evidence exists.
+
+Rules:
+
+\begin{itemize}
+\tightlist
+\item
+  One decision per file, \texttt{NNNN-short-title.md}, numbered in order, never reused.
+\item
+  Status is \texttt{accepted}, \texttt{superseded\ by\ NNNN}, or \texttt{proposed}.
+\item
+  An ADR may be amended for accuracy. A changed decision gets a new ADR that
+  supersedes the old one; history is not rewritten.
+\item
+  Keep measured evidence and device names here when the decision depended on a
+  bug or a measurement. That is the knowledge a code comment cannot hold without
+  burying the code.
+\item
+  Code comments point here for rationale and keep only invariants, contracts and
+  the one fact a local reader needs.
+\end{itemize}
+
+Index:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+ADR & Decision & Status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\href{0001-module-boundaries-and-compatibility.md}{0001} & Module directories, CMake targets and the compatibility umbrella & accepted \\
+\href{0002-renderer-pimpl-and-tu-split.md}{0002} & \texttt{Renderer} pimpl and subsystem translation units & accepted \\
+\href{0003-vulkan-error-and-recovery-policy.md}{0003} & Checked Vulkan calls, partial-init teardown and recovery states & accepted \\
+\href{0004-pay-for-use-and-size-budgets.md}{0004} & Pay-for-use: per-subsystem TUs, section GC, size budgets, no generator & accepted \\
+\href{0005-immediate-mode-ui-context.md}{0005} & Immediate-mode \texttt{ui::Context} with toolkit-owned state & accepted \\
+\href{0006-device-swapchain-and-output.md}{0006} & Device, present mode, swapchain transform and output-target selection & accepted \\
+\href{0007-android-external-image-path.md}{0007} & Android \texttt{AHardwareBuffer} external-image path & accepted \\
+\href{0008-growing-gpu-buffer-capacity.md}{0008} & Growing GPU buffers instead of silent truncation & accepted \\
+\href{0009-text-fit-and-type-scale.md}{0009} & One type scale, one-pass fit and the solid-texel fallback & accepted \\
+\href{0010-repository-topology.md}{0010} & \texttt{app\_shell/} lives inside Vk\_Canvas; source and target boundaries unchanged & accepted \\
+\href{0011-vk-compute-relationship.md}{0011} & vk\_compute stays independent; optional one-device seam (\texttt{deviceInterop}), import refused today, two devices accepted & accepted \\
+\end{longtable}
+}
+
+Related canonical documents: \href{../ARCHITECTURE.md}{\texttt{../ARCHITECTURE.md}},
+\href{../RELIABILITY.md}{\texttt{../RELIABILITY.md}}, \href{../PERFORMANCE.md}{\texttt{../PERFORMANCE.md}},
+\href{../ROADMAP.md}{\texttt{../ROADMAP.md}}.
+
+\end{document}

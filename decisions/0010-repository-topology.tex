@@ -1,0 +1,217 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0010 --- Repository topology: app\_shell lives inside Vk\_Canvas}\label{0010--repository-topology-app_shell-lives-inside-vk_canvas}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+\texttt{App\_shell} was a separate repository, added as a submodule at
+\texttt{framework/app\_shell} by every consumer. The split was meant to protect one
+property: nothing in the shell may learn application concepts, and the engine
+must not depend on the shell.
+
+In practice the repository boundary was the weakest of the three boundaries.
+The source coupling already crossed it:
+
+\begin{itemize}
+\tightlist
+\item
+  The Win32, Wayland and Android hosts include concrete vk\_canvas headers
+  (\texttt{win32\_platform.hh}, \texttt{wayland\_display.hh}, \texttt{wayland\_window.hh},
+  \texttt{renderer.hh}, \texttt{jni\_util.hh}, \texttt{fullscreen.hh}).
+\item
+  The portable half includes \texttt{type\_scale.hh} and \texttt{frame\_input.hh}.
+\item
+  Every consumer found (Matrix\_Player, VideoPlayer, whisper\_ui\_cpp) pinned both
+  repositories. The one repository that uses \texttt{audio\_engine} alone
+  (media\_player) does not use App\_shell.
+\item
+  \texttt{tools/audit.sh} reached outside the repository to \texttt{\$WORKSPACE/App\_shell} and
+  silently skipped the shell when the sibling checkout was absent.
+\item
+  Consumers pinned the pair by hand. Nothing rejected a new App\_shell against
+  an old canvas, and a change that spanned both needed two commits in a fixed
+  order.
+\item
+  App\_shell\textquotesingle s default \texttt{VK\_CANVAS\_DIR} (\texttt{../vk\_canvas}) did not exist in a
+  normal checkout; every consumer passed the path explicitly.
+\end{itemize}
+
+\texttt{docs/ARCHITECTURE.md}, \texttt{docs/ROADMAP.md} and \texttt{docs/VISION.md} already described
+app\_shell as a layer of the same architecture. Only the version-control
+boundary said otherwise.
+
+\subsection{Decision}\label{decision}
+
+\texttt{app\_shell/} is a top-level directory in \texttt{Vk\_Canvas\_Lb\_LAW}, a sibling of
+\texttt{core/}, \texttt{ui/} and \texttt{platform/}.
+
+\begin{itemize}
+\tightlist
+\item
+  The source and CMake-target boundaries are unchanged: \texttt{app\_shell} (portable,
+  links no engine target), \texttt{app\_shell\_win32}, \texttt{app\_shell\_wayland} and
+  \texttt{app\_shell\_android}; the \texttt{APP\_SHELL\_*} cache variables keep their names and
+  defaults.
+\item
+  The repository still has \textbf{no root CMakeLists.txt}. A consumer adds
+  \texttt{core/}, \texttt{app\_shell/} and exactly one platform backend.
+\item
+  The dependency direction stays \texttt{app\_shell\ -\textgreater{}\ core/platform}, never the
+  reverse. Nothing under \texttt{core/}, \texttt{ui/} or \texttt{platform/} may include an app\_shell
+  header.
+\item
+  The import preserves history via a filtered \texttt{git\ subtree}. The temporary
+  clone dropped the tracked \texttt{build/} tree and \texttt{compile\_commands.json}; the
+  source repository was not rewritten.
+\item
+  \texttt{app\_shell/} is covered by the root AGPLv3 license. It has no separate
+  license file.
+\end{itemize}
+
+\texttt{app\_shell/dev/} is retained as a standalone harness for working on the shell
+alone. The framework\textquotesingle s \texttt{dev/} tree is the canonical build: one configure, one
+\texttt{ctest}, one audit.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  One checkout, one \texttt{ctest} and one \texttt{tools/audit.sh} cover both libraries. The
+  audit no longer looks outside the repository.
+\item
+  A consumer drops the \texttt{framework/app\_shell} submodule and points at
+  \texttt{framework/vk\_canvas/app\_shell}; its vk\_canvas pin carries the shell too.
+\item
+  A change that spans the engine and the shell is one commit. The old
+  "commit Vk\_Canvas before App\_shell" rule is retired.
+\item
+  The shell is now AGPLv3 with the engine. It was already unusable without the
+  engine, because the hosts include and link it.
+\item
+  \texttt{tools/check\_deps.py} enforces the portable/host split and the reverse edge.
+  This replaces the enforcement the repository split was providing.
+\item
+  The standalone \texttt{minervarr/App\_shell} repository is archived, not deleted.
+  Existing branches can still pin it.
+\end{itemize}
+
+\subsection{Alternatives considered}\label{alternatives-considered}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Keep two repositories.} Rejected: it preserves a cross-repository
+  transaction, an unpinned version pair, and an audit that is not
+  self-contained, while the source coupling already crosses the boundary.
+\item
+  \textbf{Keep App\_shell as a nested submodule of Vk\_Canvas.} Rejected: it preserves
+  the two-commit transaction and adds submodule recursion without making the
+  pair atomic.
+\item
+  \textbf{Merge app\_shell into \texttt{core/} or \texttt{ui/}.} Rejected: it would put window and
+  application lifecycle code below the layers that must not know about it, and
+  break the dependency table.
+\item
+  \textbf{Extract the platform backends from Vk\_Canvas instead.} Rejected as a
+  separate, much larger refactor: the platform layer is part of the engine\textquotesingle s
+  value (three real backends), and the renderer owns the surface/swapchain
+  boundary.
+\end{itemize}
+
+\subsection{Enforcement}\label{enforcement}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{tools/check\_deps.py}:
+
+  \begin{itemize}
+  \tightlist
+  \item
+    portable \texttt{app\_shell/*} may include base/input/layout only;
+  \item
+    \texttt{app\_shell/os/*} may include platform SDKs and vk platform/gpu headers;
+  \item
+    no \texttt{core/}, \texttt{ui/} or \texttt{platform/} file may include an app\_shell header;
+  \item
+    every compiled shell source must be named in \texttt{app\_shell/CMakeLists.txt}.
+  \end{itemize}
+\item
+  \texttt{dev/CMakeLists.txt} includes the top-level app\_shell headers in
+  \texttt{check\_headers}.
+\item
+  \texttt{docs/ARCHITECTURE.md} and \texttt{docs/MODULES.md} state the directory boundary.
+\end{itemize}
+
+\subsection{Evidence}\label{evidence}
+
+\begin{itemize}
+\tightlist
+\item
+  Import commit: \texttt{311b8a6} (\texttt{app\_shell/} from the filtered App\_shell history).
+\item
+  \texttt{Vk\_Canvas\_Lb\_LAW/tools/audit.sh} green with 27/27 CTest entries (23 unit +
+  4 GPU), including the four app\_shell tests.
+\item
+  \texttt{check\_deps:\ ok} with the shell rules enabled.
+\end{itemize}
+
+\end{document}

@@ -1,0 +1,190 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0004 --- Pay-for-use: per-subsystem TUs, section GC and size budgets}\label{0004--pay-for-use-per-subsystem-tus-section-gc-and-size-budgets}
+
+Status: accepted (2026-10-31); generator gate deferred
+
+\subsection{Context}\label{context}
+
+A static archive is searched per object file. With one 2,849-line \texttt{renderer.cc}
+and one 730-line \texttt{widgets.cc}, using one symbol pulled the whole subsystem. A
+consumer that drew a rectangle paid for text, images, the renderer and every
+widget.
+
+The requirement is not "make the source tree small"; it is "an app pays at
+runtime, startup, memory and build time only for what it uses". Compile time and
+audit surface are paid regardless of linking, so file granularity matters too.
+
+\subsection{Decision}\label{decision}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{One file per subsystem or widget.} The renderer split is ADR 0002; the
+  toolkit has one TU per widget (\texttt{ui/widgets\_toggle.cc}, \texttt{ctx\_toggle.cc}, \ldots)
+  plus shared helpers.
+\item
+  \textbf{Module targets} (\texttt{vk\_canvas\_base}, \texttt{vk\_canvas\_draw}, \texttt{vk\_canvas\_gpu},
+  \texttt{vk\_canvas\_ui}, and the \texttt{vk\_canvas\_engine} interface) so a consumer links
+  only the layers it calls. ADR 0001.
+\item
+  \textbf{Function/data sections + section GC in Release} (\texttt{cmake/VceModules.cmake}):
+  \texttt{-ffunction-sections\ -fdata-sections}, \texttt{-Wl,-\/-gc-sections}; MSVC \texttt{/Gy} +
+  \texttt{/OPT:REF}; Apple \texttt{-Wl,-dead\_strip}. Debug builds stay section-free.
+\item
+  \textbf{Measured budgets per feature subset}, not a single binary-size claim:
+  \texttt{dev/size/} link-only probes + \texttt{tools/size\_budgets.txt}, run by
+  \texttt{tools/size\_report.sh} and \texttt{tools/audit.sh}. Budgets are local-machine gates
+  with recorded provenance; \texttt{VK\_SIZE\_BUDGET=0} reports without gating.
+\item
+  \textbf{LTO is opt-in.} CMake IPO is available as \texttt{VCE\_CANVAS\_LTO} / \texttt{VCE\_DEV\_LTO}
+  but is not a default.
+\item
+  \textbf{No module switches without a measurement.} Section GC already removes
+  unused primitives, and the remaining archives are subsystem-sized; an
+  \texttt{-DVCE\_WITH\_X} matrix would add configuration cost without a measured win.
+\item
+  \textbf{No per-app source generator.} See the gate below.
+\end{enumerate}
+
+\subsection{Measured evidence}\label{measured-evidence}
+
+On the reference machine (Intel i7-11800H, Intel TGL UHD, GCC 16.2.1):
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Probe & Result \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Primitive-only Canvas app, stripped, GC on & \textasciitilde23 KB (was \textasciitilde953 KB before the split + GC) \\
+Layout-only app, stripped & \textasciitilde14.5 KB \\
+One widget (\texttt{size\_ui\_toggle}), stripped & \textasciitilde1.04 MB \\
+All widgets (\texttt{size\_ui\_all\_widgets}), stripped & \textasciitilde1.08 MB \\
+\end{longtable}
+}
+
+The widget probes are dominated by the font engine, which \texttt{vk\_canvas\_draw}
+links; the toolkit itself adds only \textasciitilde33 KB across every widget. That is why the
+per-widget TU split matters: a toggle pulls one widget object, not a monolith.
+
+LTO measurement: Release build +4.3\%, binaries −0.4\ldots−0.8\%, \texttt{gpu\_smoke\_test} CPU
+unchanged within noise. The tiny smoke scene cannot show a frame-time win, so
+LTO stays opt-in until a real scene is measured.
+
+\subsection{Generator decision gate}\label{generator-decision-gate}
+
+The roadmap\textquotesingle s Phase 6 generator is \textbf{not triggered}. Phase 4 measurements plus
+Phase 5 additions did not produce an unacceptable binary, build-time or audit
+cost for the current consumers.
+
+Re-open only if a consumer reports one of those costs with numbers. If built, a
+generator may emit build configuration and app-level screen data/code; it must
+never fork framework source. Generated code stays outside the framework\textquotesingle s audit
+surface and carries a provenance/source map. No runtime interpreter in release
+unless the app opts in.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  The link-level floor is documented per feature subset, and a regression fails
+  the audit on the machine that recorded it.
+\item
+  Budgets are not a cross-machine performance claim; a compiler, libc or font
+  submodule change requires a deliberate re-baseline.
+\item
+  Some object files remain larger than one function; section GC handles unused
+  functions inside them. Splitting further is justified by audit or compile time,
+  not by a hypothetical link win.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{A per-app source generator as the primary pruning mechanism.} It multiplies
+  the code to audit, breaks debug symbols, and prevents a framework fix from
+  reaching every app. Link-time pruning solves the same problem with one audited
+  implementation.
+\item
+  \textbf{Hard \texttt{\#ifdef} feature matrix.} Configuration combinations without measured
+  savings are a maintenance and test burden.
+\item
+  \textbf{LTO by default.} It costs build time and showed no frame-time win.
+\end{itemize}
+
+\end{document}

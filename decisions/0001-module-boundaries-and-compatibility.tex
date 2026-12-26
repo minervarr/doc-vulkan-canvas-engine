@@ -1,0 +1,151 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0001 --- Module directories, CMake targets and the compatibility umbrella}\label{0001--module-directories-cmake-targets-and-the-compatibility-umbrella}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+The engine grew as one set of sources: pure geometry, drawing, the Vulkan
+renderer, widgets and uncompiled prototypes all lived under \texttt{core/}, and
+\texttt{renderer.cc} alone was 2,849 lines. Nothing enforced the direction of
+dependencies: \texttt{core/layout} could include \texttt{canvas.hh}, UI code could include
+Vulkan, and \texttt{core/} could include Android SDK headers. A change that violated
+the architecture still compiled.
+
+Two properties had to survive the cleanup:
+
+\begin{itemize}
+\tightlist
+\item
+  Existing consumers include headers by bare name (\texttt{\#include\ "canvas.hh"}) and
+  link \texttt{vk\_canvas\_core}. Source compatibility was a locked decision.
+\item
+  A consumer that never uses widgets must not be forced to link the toolkit.
+\end{itemize}
+
+\subsection{Decision}\label{decision}
+
+Physical directories follow the dependency layers:
+
+\begin{verbatim}
+core/base     value types, logging, animation, text buffer, undo/redo
+core/input    input seam, frame input, gestures
+core/layout   layout and type-scale maths
+core/draw     Canvas and text helpers
+core/gpu      renderer, overlay, image layer, output target, platform seam
+ui/           theme, widgets, context, pager, text area, plot view
+wip/          unported prototypes; not compiled
+\end{verbatim}
+
+CMake mirrors the directories with static libraries \texttt{vk\_canvas\_base},
+\texttt{vk\_canvas\_draw}, \texttt{vk\_canvas\_gpu} and \texttt{vk\_canvas\_ui}. Each target propagates
+its include directory as \texttt{PUBLIC}, so include names stay stable while the file
+location remains an implementation detail. \texttt{vk\_canvas\_engine} is the INTERFACE
+target for base + draw + gpu; \texttt{vk\_canvas\_core} is the compatibility umbrella and
+also links \texttt{vk\_canvas\_ui}.
+
+\texttt{tools/check\_deps.py} enforces the edges by path: base has no Vulkan/platform
+dependency, draw has no GPU dependency, UI includes no Vulkan or \texttt{gpu/} header,
+\texttt{core/} includes no WIP header, and every compiled \texttt{.cc} appears in its target\textquotesingle s
+source list.
+
+Uncompiled prototypes are quarantined in \texttt{wip/}, with \texttt{wip/README.md} stating
+status and porting requirements. \texttt{archive} stays there until a consumer needs
+generic persistence and a test exists.
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  A consumer can link \texttt{vk\_canvas\_engine} and avoid \texttt{vk\_canvas\_ui} entirely.
+  \texttt{VCE\_BUILD\_UI=OFF} also removes the toolkit from the build: only base, draw and
+  gpu targets are configured. The option defaults ON so existing builds are
+  unchanged; \texttt{vk\_canvas\_core} then reduces to the engine, so a widget reference
+  fails instead of silently pulling a disabled target.
+\item
+  The umbrella keeps old builds working, but it links the toolkit; new code
+  links the precise targets. The umbrella keeps the UI link until a consumer has
+  migrated to \texttt{vk\_canvas\_engine} + \texttt{vk\_canvas\_ui}; no consumer is present in this
+  checkout, so removal is deliberately not scheduled by date.
+\item
+  Directory boundaries are enforced, not aspirational. Moving a file across an
+  edge now fails the audit until the target and rule are updated.
+\item
+  \texttt{core/} no longer contains code that is not built, so "the source tree" and
+  "the audited surface" mean the same thing.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Flat \texttt{core/} with documentation-only boundaries.} This was the state that
+  produced the violations; prose did not stop them.
+\item
+  \textbf{Extract \texttt{ui/} to its own repository.} It has no independent consumers yet,
+  and a second repository would double the release/versioning work.
+\item
+  \textbf{Make every file its own CMake target.} Include propagation and target count
+  would grow without a measured link-time win; the static-library granularity is
+  already one object per \texttt{.cc}.
+\end{itemize}
+
+\end{document}

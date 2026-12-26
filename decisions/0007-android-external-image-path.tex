@@ -1,0 +1,162 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{\texorpdfstring{0007 --- Android \texttt{AHardwareBuffer} external-image path}{0007 --- Android AHardwareBuffer external-image path}}\label{0007--android-ahardwarebuffer-external-image-path}
+
+Status: accepted (2026-10-31)
+
+\subsection{Context}\label{context}
+
+On Android the decoder/camera hands the renderer an \texttt{AHardwareBuffer} that must
+be imported as a Vulkan image and sampled through a
+\texttt{VkSamplerYcbcrConversion}. This path accumulated device-specific fixes: the
+buffer working set is larger than a camera preview\textquotesingle s, the visible picture is
+smaller than the allocation, the picture may be rotated by a quadrant, and the
+pixel aspect ratio is not 1. Each mistake produced a plausible-looking but wrong
+frame: black at a healthy frame rate, a landscape video letterboxed into a
+portrait box, or a "magnifier" that showed the scene smaller than the preview.
+
+The import chain requires, together: \texttt{VK\_KHR\_sampler\_ycbcr\_conversion},
+\texttt{VK\_KHR\_external\_memory}, \texttt{VK\_ANDROID\_external\_memory\_android\_hardware\_buffer},
+\texttt{VK\_EXT\_queue\_family\_foreign}, \texttt{VK\_KHR\_bind\_memory2} and
+\texttt{VK\_KHR\_maintenance1}.
+
+\subsection{Decision}\label{decision}
+
+\textbf{Handoff.} \texttt{update\_camera\_frame()} / \texttt{update\_external\_frame()} may be called
+from a producer thread. They acquire the buffer, replace the pending handle under
+\texttt{hwb\_mutex\_}, release the previous pending buffer and invoke its release
+callback, then store \texttt{frame\_ready\_} and wake the render loop through
+\texttt{FrameWaker}. The render thread consumes the pending buffer. Nothing else on this
+path is thread-safe; see \texttt{docs/RELIABILITY.md}.
+
+\textbf{Cache and eviction.} Imported images, memory, views and descriptor sets are
+cached by \texttt{AHardwareBuffer*}, with an LRU list bounded by \texttt{kMaxCachedHwb\ =\ 32}.
+A camera recycles a handful of gralloc buffers, but a decoder\textquotesingle s \texttt{AImageReader}
+was measured handing out 10 distinct buffers within one second; the old
+10-descriptor pool was exhausted, \texttt{bind\_hwb()} left the buffer uncached, the
+draw lookup missed, and the screen went black at a perfectly healthy frame rate.
+The pool is sized for that working set and uses
+\texttt{VK\_DESCRIPTOR\_POOL\_CREATE\_FREE\_DESCRIPTOR\_SET\_BIT}, which is what makes
+per-buffer eviction possible without resetting the whole pool. A session restart
+(USB hotplug, lifecycle bounce) hands out new pointers; \texttt{clear\_camera\_frames()}
+destroys the cached objects and resets the pool so a restart cannot exhaust it.
+
+\textbf{Visible extent.} Letterbox and aspect calculations use
+\texttt{external\_visible\_w\_/h\_} when set, not the allocation size. A 2048×1536 buffer
+holding a 2040×1530 picture otherwise shows the padding and gets the aspect
+ratio slightly wrong.
+
+\textbf{Rotation and pixel aspect.} A quarter turn swaps the picture\textquotesingle s width and
+height, so the letterbox is computed on the rotated extent. The pixel aspect is
+applied to the picture\textquotesingle s own width first, then the rotation swaps the axes. The
+other order stretches a portrait video along the wrong axis. The old code
+unconditionally swapped the axes, which was right for the camera preview and
+wrong for a landscape video that needs no rotation.
+
+\textbf{Loupe.} The composite shader zooms in frame UV space, but the loupe is drawn
+smaller than the main preview. A UV zoom of N lands on screen as
+\texttt{N\ *\ (inset\_width\ /\ preview\_width)}, so the caller\textquotesingle s preview-relative zoom is
+converted before it is pushed. The inset rect is published in \texttt{loupe\_rect\_} so
+the overlay can outline a window that would otherwise be invisible in a busy
+frame.
+
+\textbf{Failures are loud, once.} Every failure in \texttt{bind\_hwb()} used to return in
+silence, which presents as a black screen with no log line. \texttt{vkCreateImage},
+import, memory allocation, view creation and descriptor updates now log the
+external format, size and reason.
+
+\textbf{Colour description.} \texttt{set\_external\_colour()} configures the YCbCr conversion
+from the producer\textquotesingle s format/colour-space/range; it is ignored loudly after the
+conversion object exists. Rotation, visible size, transfer function and pixel
+aspect are configuration calls made before the first frame that consumes the
+image (see \texttt{docs/RELIABILITY.md}).
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  The descriptor pool is bounded but sized for a video stream; exceeding 32 live
+  buffers evicts the least-recently-used one and re-imports it if it returns.
+\item
+  Imported buffers are not freed until the render thread has consumed them and
+  their release callbacks have run.
+\item
+  Android is not compiled in this checkout. The path is source-reviewed and kept
+  under the same checked-call policy as the rest of the renderer, but
+  \texttt{tools/audit.sh} does not build it; a device build remains the verification.
+\end{itemize}
+
+\subsection{Rejected alternatives}\label{rejected-alternatives}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Unbounded descriptor pool.} It hides the working-set growth until driver
+  allocation fails; the bound plus eviction was the measured fix.
+\item
+  \textbf{\texttt{vkQueueWaitIdle} per imported buffer.} It stalls the render loop at video
+  rate and is not needed: same-queue submission order and the release callback
+  already keep lifetime safe.
+\item
+  \textbf{Pre-rotating geometry in the engine.} It would thread a rotation matrix
+  through every draw call; asking the compositor for IDENTITY is cheaper (ADR
+  0006).
+\end{itemize}
+
+\end{document}

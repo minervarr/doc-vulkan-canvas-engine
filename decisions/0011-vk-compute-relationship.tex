@@ -1,0 +1,210 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{0011 --- vk\_compute stays independent; the optional one-device seam}\label{0011--vk_compute-stays-independent-the-optional-one-device-seam}
+
+Status: accepted (2026-12-19)
+
+\subsection{Context}\label{context}
+
+\texttt{vk\_compute} (\texttt{/home/nerio/code/minervarr/vk\_compute}) is the author\textquotesingle s local-only
+Vulkan compute library: no external dependencies, AGPL-3.0-only, no remote, meant
+to be added by the consumer next to its code. vk\_canvas is a Vulkan graphics
+library. Both open a Vulkan device, so an application that uses both may end up
+with two \texttt{VkInstance}/\texttt{VkDevice} pairs. vk\_compute documents a way out
+(\texttt{docs/manual}, chapter 5, "Using vk\_compute from another project"):
+\texttt{vkc::import\_device(const\ ExternalDevice\&,\ ...)} adopts a device a host created, so
+one application owns one device.
+
+The question: does vk\_canvas depend on vk\_compute, and how does a consumer
+that wants one device get it?
+
+\subsection{Decision}\label{decision}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{vk\_compute stays an independent library. vk\_canvas does not depend on it.}
+  No \texttt{target\_link\_libraries}, no include in \texttt{core/}, \texttt{ui/}, \texttt{app\_shell/} or
+  \texttt{platform/}, no submodule, no vendored copy. \texttt{check\_deps.py} already rejects
+  any include or link edge that is not in \texttt{LAYER\_GRAPH} / \texttt{TARGET\_LINK\_RULES},
+  and neither table mentions vk\_compute. Layering follows the same rule as the
+  font engine (ADR 0010, \texttt{FONT\_ENGINE\_DIR}): a sibling, found through one
+  variable (\texttt{VKC\_DIR}), never required.
+\item
+  \textbf{The seam is interop data, nothing more.} \texttt{core/gpu/renderer\_vk.hh} (the
+  Vulkan interop header, the only place raw handles live) exposes
+  \texttt{vce::vk::deviceInterop(const\ Renderer\&)}: \texttt{vkGetInstanceProcAddr}, the
+  instance, physical device, device, queue, queue family and index, the
+  queue count, the API versions and the set of optional features the Renderer
+  actually enabled. A consumer maps this one struct onto \texttt{vkc::ExternalDevice}.
+  vk\_canvas includes no vk\_compute header to offer it.
+\item
+  \textbf{The proof is a consumer-side test}, \texttt{dev/vkc\_interop/vkc\_interop\_test.cc},
+  built through \texttt{\$\{VKC\_DIR\}/cmake/vk\_compute\_optional.cmake}. It creates a
+  headless Renderer, imports its device and runs a trivial kernel. It exits 77
+  (skipped) without vk\_compute (\texttt{VKC\_DIR} unset or absent), without a headless
+  surface, without the shaders, or without a GPU.
+\end{enumerate}
+
+\subsection{Finding: today the import is refused, and that is accepted}\label{finding-today-the-import-is-refused-and-that-is-accepted}
+
+Measured on this machine (Intel UHD TGL GT1 for the Renderer, RTX 3050 for
+vk\_compute\textquotesingle s own device), the import returns \texttt{Code::Unsupported}:
+\texttt{import\_device:\ the\ host\ device\ must\ enable\ timeline\ semaphores}. The Renderer\textquotesingle s
+device differs from what vk\_compute needs in three ways:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Need of \texttt{import\_device} & Renderer today & Why \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Timeline semaphores enabled, Vulkan 1.2 or newer device & Instance created with \texttt{apiVersion} 1.1; no 1.2/KHR timeline feature chained into \texttt{vkCreateDevice} & 1.1 is the deliberate floor (Android minSdk 26; CLAUDE.md, "Shader Compilation"); the 1.2 feature structs are not valid under a 1.1 \texttt{apiVersion} \\
+A queue reserved for vk\_compute (\texttt{queue\_index} distinct from the host\textquotesingle s) & One queue (\texttt{queueCount\ =\ 1}), used by the Renderer & \texttt{vkQueueSubmit} needs external synchronisation; sharing the single queue would force a lock across \texttt{draw()} and every vk\_compute submit \\
+Optional features (fp64, int64, BDA, memory budget) & Not enabled & Pay for use (ADR 0004): the Renderer enables only the 1.0 sampler/storage-image features and \texttt{shaderDrawParameters} \\
+\end{longtable}
+}
+
+\texttt{deviceInterop()} reports exactly this (\texttt{enabled.timelineSemaphore\ ==\ false},
+\texttt{queueCount\ ==\ 1}, \texttt{instanceApiVersion\ ==\ VK\_API\_VERSION\_1\_1}), so a consumer
+sees the verdict before calling \texttt{import\_device}, and the test asserts it. Nothing
+is claimed that the device does not have: the struct never states a feature the
+Renderer did not enable, because vk\_compute would trust it and use it.
+
+\subsection{Why two devices are acceptable}\label{why-two-devices-are-acceptable}
+
+\begin{itemize}
+\tightlist
+\item
+  A desktop driver supports several \texttt{VkDevice}s on one physical device (and on
+  different ones: the measured run put vk\_compute on the discrete GPU and the
+  Renderer on the integrated one, which is each library\textquotesingle s own default policy,
+  ADR 0006 and CLAUDE.md "Device and queue selection": enumeration order, never silently the dGPU).
+\item
+  The two libraries exchange data by explicit copies today. vk\_compute cannot yet
+  share buffers or images by handle with a host renderer (its own limitation,
+  manual chapter 5), so a shared device would not remove the copies, only the
+  second context.
+\item
+  The cost of the second device is an idle \texttt{VkDevice} and one pipeline-cache
+  directory, paid only by an application that links vk\_compute. An application
+  that does not pays nothing: vk\_canvas never reaches it.
+\item
+  Making the import clean would change the Renderer\textquotesingle s device creation (a
+  1.2 instance where available, a timeline feature chain, a second queue, optional
+  features by request). That is a Renderer feature with its own risk on Android
+  and its own size/behaviour measurements, not something to add speculatively
+  for a consumer that does not exist yet.
+\end{itemize}
+
+\subsection{Consequences}\label{consequences}
+
+\begin{itemize}
+\tightlist
+\item
+  No new dependency, target or link edge in vk\_canvas. Licences stay separate:
+  vk\_canvas is AGPLv3, vk\_compute is AGPL-3.0-only; a consumer that links both
+  distributes under AGPL-3.0.
+\item
+  A consumer that wants one device has two routes. (a) Keep two devices (works
+  now; the test\textquotesingle s fallback path is the pattern). (b) Open a follow-up to give the
+  Renderer an opt-in "compute-capable" device (\texttt{RendererOptions}: timeline
+  semaphores through \texttt{VK\_KHR\_timeline\_semaphore} or a 1.2 instance when the
+  loader offers it, a second queue in the family, requested features). \texttt{deviceInterop()} then
+  reports the new truth and \texttt{vkc\_interop\_test} takes its first branch
+  ("import accepted") without edits.
+\item
+  \texttt{deviceInterop().enabled} must be kept in step with
+  \texttt{Renderer::Impl::create\_logical\_device()}; the comment in \texttt{renderer\_vk.cc} says so.
+\item
+  vk\_compute is never a submodule of this repository (it is local-only, with no
+  remote to pin).
+\end{itemize}
+
+\subsection{Alternatives considered}\label{alternatives-considered}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Depend on vk\_compute.} Rejected: it makes a graphics library require a
+  compute library, forces its build (glslc at build time) on every consumer, and
+  breaks "no all-in-one library" (REFACTOR\_ROADMAP, principle 1).
+\item
+  \textbf{Make the Renderer enable everything vk\_compute asks for, always.} Rejected:
+  raises the Vulkan floor above Android\textquotesingle s 1.1 and violates pay-for-use.
+\item
+  \textbf{Copy the import logic into vk\_canvas.} Rejected: one canonical place per fact.
+\end{itemize}
+
+\end{document}

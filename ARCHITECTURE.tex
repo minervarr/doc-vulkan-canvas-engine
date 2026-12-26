@@ -1,0 +1,373 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Architecture}\label{architecture}
+
+Status: canonical, 2026-12-19. Deep engine notes remain in \texttt{CLAUDE.md}; this
+file is the map and the rules, not the full reference.
+
+\subsection{Layers and dependency direction}\label{layers-and-dependency-direction}
+
+\begin{verbatim}
+consumer app
+   |
+   +-- app_shell          program lifecycle, platform hosts, paths, input
+   |
+   +-- ui/                theme, type hierarchy, layout, widgets, UI state
+          |
+          +-- core/      engine: draw (shapes), text, input, GPU, data
+                 |
+                 +-- first_party/  image decode  (font engine: separate repo, FONT_ENGINE_DIR)
+\end{verbatim}
+
+The table is the include graph that \texttt{tools/check\_deps.py} enforces (\texttt{LAYER\_GRAPH}:
+every layer, every allowed include edge). An include that is not in the row of
+the including layer fails the audit. The same script holds \texttt{TARGET\_LINK\_RULES},
+the exact set of project targets each CMake target may link.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Layer (directory) & CMake target & May include & Must never include \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{core/geom} & \texttt{vce\_geom} & C++ stdlib & everything else \\
+\texttt{core/color} & \texttt{vce\_color} & C++ stdlib & everything else \\
+\texttt{core/paint} & \texttt{vce\_paint} & geom, color & base, draw, GPU, font, platform \\
+\texttt{core/base} & \texttt{vk\_canvas\_base} & geom, color & paint, Vulkan, platform SDKs, app concepts \\
+\texttt{core/input}, \texttt{core/layout} & \texttt{vk\_canvas\_base} & base, geom, color & paint, draw, UI, GPU \\
+\texttt{core/draw} & \texttt{vk\_canvas\_draw} & base, paint, geom, color & input, layout, text, any font-engine header, GPU, platform SDKs \\
+\texttt{core/gpu} & \texttt{vk\_canvas\_gpu} & draw, base, paint, geom, color, the platform seam & text, any font-engine header, UI, app concepts \\
+\texttt{core/text} & \texttt{vk\_canvas\_text} & draw, gpu, base, paint, geom, color, font\_core, font\_gpu & UI, app concepts, platform SDKs \\
+\texttt{ui/} & \texttt{vk\_canvas\_ui} & text, draw, base, input, layout, paint, geom, color & gpu, Vulkan, platform SDKs, \texttt{Renderer} \\
+\texttt{app\_shell} (portable) & \texttt{app\_shell} & base, input, layout, color, geom & UI, draw, GPU, Vulkan, platform SDKs \\
+\texttt{app\_shell/os} (hosts) & \texttt{app\_shell\_\{win32,android,wayland\}} & the portable shell, engine up to gpu, \texttt{platform/*} & UI \\
+\texttt{platform/\{android,linux,windows\}} & \texttt{vk\_canvas\_wayland}, ... & engine up to gpu & text, UI, app\_shell \\
+\texttt{core/capture}, \texttt{core/tests}, \texttt{ui/tests}, \texttt{ui/demo}, \texttt{dev/} & \texttt{vk\_canvas\_capture}, test and probe exes & what they exercise (capture: gpu and below; dev: up to ui) & not a library layer; nothing includes them \\
+\end{longtable}
+}
+
+Link graph (\texttt{TARGET\_LINK\_RULES}): \texttt{vce\_paint} -\textgreater{} geom, color; \texttt{vk\_canvas\_base} -\textgreater{}
+color, geom; \texttt{vk\_canvas\_draw} -\textgreater{} base, paint; \texttt{vk\_canvas\_gpu} -\textgreater{} draw, base,
+\texttt{img\_decode\_kit}; \texttt{vk\_canvas\_text} -\textgreater{} draw, gpu, \texttt{font\_core}, \texttt{font\_gpu};
+\texttt{vk\_canvas\_ui} -\textgreater{} text, draw, base; \texttt{vk\_canvas\_engine} -\textgreater{} base, draw, gpu;
+\texttt{vk\_canvas\_capture} and \texttt{vk\_canvas\_wayland} -\textgreater{} engine; each \texttt{app\_shell\_*} host -\textgreater{}
+\texttt{app\_shell}.
+
+Phase 2 added three CPU-only value libraries below \texttt{base}: \texttt{vce\_geom} (\texttt{Vec2},
+\texttt{Rect}, \texttt{Transform2D}), \texttt{vce\_color} (\texttt{Color}, sRGB/linear, premultiply, the
+\texttt{OutputEncode} colour-space policy, and the single palette \texttt{palette::}) and
+\texttt{vce\_paint} (\texttt{Paint} solid/linear/radial, \texttt{Stroke}, \texttt{FillRule}). \texttt{types.hh} and
+\texttt{col::} (a namespace alias of \texttt{palette::}) are adapters, and \texttt{ui::Colors}
+defaults, plus \texttt{app\_shell}\textquotesingle s \texttt{ColorRef} (via \texttt{toColorRef}/\texttt{fromColorRef}), take
+their values from the same palette. Record layouts are pinned by
+\texttt{static\_assert} in \texttt{core/draw/record\_layout.hh}, the one header the emitters and
+the renderer take their constants from. \texttt{check\_deps.py} enforces both the
+include edges and the CMake link edges of the three targets.
+
+The module targets are real (Phase 1) and \texttt{ui/} is its own target (Phase 2).
+\texttt{vk\_canvas\_engine} links base + draw + gpu for consumers that do not use the
+toolkit (shapes only: no text, no font); \texttt{vk\_canvas\_core} is a deprecated
+INTERFACE alias (engine + text + ui, one release, prints a CMake deprecation
+message); link \texttt{vk\_canvas\_engine}, plus \texttt{vk\_canvas\_text} for text and
+\texttt{vk\_canvas\_ui} for the toolkit. Phase 5 adds the toolkit\textquotesingle s immediate-mode layer: \texttt{ui::Context}
+binds one frame\textquotesingle s \texttt{Canvas}/\texttt{FrameInput} to a persistent \texttt{StateStore} and the
+app\textquotesingle s \texttt{Theme}/type scale; \texttt{ui::Id} keys hot/active/focus/scroll/text-edit state.
+\texttt{tools/check\_deps.py} enforces the whole layer graph (every include edge, above),
+the target link graph and the per-target source inventory. Phase 6 records the rationale in
+\href{decisions/README.md}{\texttt{decisions/}}. See \href{ROADMAP.md}{\texttt{ROADMAP.md}}.
+
+\subsection{\texorpdfstring{Text is its own library (\texttt{vk\_canvas\_text})}{Text is its own library (vk\_canvas\_text)}}\label{text-is-its-own-library-vk_canvas_text}
+
+Refactor phase 4 took text out of \texttt{Canvas}. \texttt{Canvas} draws shapes, images, clip
+and rotation and includes no font header; \texttt{core/text/} (\texttt{vk\_canvas\_text}, links
+draw, gpu, \texttt{font\_core}, \texttt{font\_gpu}) owns every text path:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{TextCanvas} (\texttt{text\_canvas.hh}) holds a \texttt{Canvas\&} and the font state. It emits
+  into the Canvas\textquotesingle s own curve stream (Exact text) or the quad buffer you give it
+  (Sharp), under the same \texttt{setClip()}/\texttt{setRotation()}, through a small
+  documented emitter seam on Canvas (\texttt{curves()}, \texttt{appendCurve()},
+  \texttt{clipCurvesFrom()}, \texttt{rotate()}, \texttt{screenHeight()}).
+\item
+  \texttt{TextCanvas::of(canvas)} is the one \texttt{TextCanvas} of a Canvas, created on first
+  use and stored in \texttt{Canvas::attachment()}, an opaque slot draw never reads. That
+  is how draw stays free of text and still gives every widget the same font state.
+\item
+  \texttt{text\_util}, \texttt{text\_cover.hh}, \texttt{responsive\_text.hh}, \texttt{font\_assets.hh}
+  (\texttt{VfeAssets}) and the migration header \texttt{text\_compat.hh} (\texttt{textOf(canvas)}) are
+  in the same target. See \texttt{CHANGELOG.tex} for the migration table.
+\item
+  \textbf{The GPU half is a pass hook.} The glyph-atlas image, the quad VBO and the
+  pipeline are \texttt{vce::TextAtlasPass} (\texttt{text/text\_atlas\_*.cc}), a
+  \texttt{vce::vk::RenderPassHook} registered on the Renderer by
+  \texttt{vce::uploadTextAtlas(renderer,\ font)}. \texttt{Renderer::draw()} calls the hook
+  inside the UI render pass and inside the sRGB second pass (\texttt{gpu/renderer\_vk.hh}),
+  so gpu includes no font header and text still sits above gpu.
+\item
+  Enforced by \texttt{tools/check\_deps.py}: draw and everything below never include
+  text or a font-engine header; draw links only base and paint.
+\end{itemize}
+
+\subsection{Repository and build topology}\label{repository-and-build-topology}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{Vk\_Canvas\_Lb\_LAW} has \textbf{no root CMakeLists.txt}. \texttt{core/CMakeLists.txt},
+  \texttt{ui/CMakeLists.txt}, \texttt{app\_shell/CMakeLists.txt},
+  \texttt{platform/windows/CMakeLists.txt}, \texttt{platform/linux/CMakeLists.txt} and
+  \texttt{platform/android/} own their builds. Consumers add \texttt{core/}, \texttt{app\_shell/} and
+  exactly one backend.
+\item
+  \texttt{dev/CMakeLists.txt} is a development superbuild: it adds \texttt{core} (which adds
+  \texttt{ui/}), the Linux backend, \texttt{app\_shell}, capture and the
+  tests so one configure/build/test covers the tree. It is not a library entry
+  point.
+\item
+  \texttt{app\_shell/} is a top-level directory in this repository. Its portable target
+  links nothing; each host links one platform backend. It must not learn
+  application concepts, and nothing under \texttt{core/}, \texttt{ui/} or \texttt{platform/} may
+  include it. \texttt{tools/check\_deps.py} enforces both directions.
+\item
+  Shaders are Slang, compiled per platform by the consuming build. The dev
+  superbuild compiles them with \texttt{slangc} (\texttt{VCE\_DEV\_BUILD\_SHADERS}); the Linux
+  backend itself builds the window/protocol layer. Probes skip (\texttt{exit\ 77})
+  when the SPIR-V assets are absent. Every canvas shader (overlay, image, shape,
+  composite, tiling, coverage, \texttt{output\_encode.slang}) lives in this repo\textquotesingle s
+  \texttt{shaders\_src/} and is compiled by \texttt{cmake/VceShaders.cmake}; the font engine
+  owns only its text shaders. \texttt{slangc} comes from \texttt{-DVCE\_SLANGC}, then
+  \texttt{\$VULKAN\_SDK}, then \texttt{PATH}, with no hard-coded SDK path.
+\item
+  The \texttt{AssetReader} seam is defined here (\texttt{core/base/asset\_io.hh}). The font
+  engine has its own \texttt{vfe::AssetReader}; \texttt{core/text/font\_assets.hh} (\texttt{VfeAssets})
+  adapts a canvas reader for font-engine calls. Neither library includes the
+  other\textquotesingle s seam header.
+\item
+  \texttt{vulkan\_font\_engine} is NOT part of this repository (it has nested
+  a FreeType submodule of its own). It is cloned beside vk\_canvas, or
+  added as the consumer\textquotesingle s own submodule, and found through the one CMake
+  variable \texttt{FONT\_ENGINE\_DIR} (\texttt{cmake/VceFontEngine.cmake}; default
+  \texttt{\textless{}repo\textgreater{}/../vulkan\_font\_engine}). \texttt{-DVCE\_WITH\_TEXT=OFF} builds shapes only
+  (\texttt{vk\_canvas\_engine}, no \texttt{vk\_canvas\_text}/\texttt{vk\_canvas\_ui}) and never reads it;
+  with text ON and no engine, configure stops naming the variable and the clone
+  URL. \texttt{img\_decode\_kit} is checked in. Both are independent of \texttt{vk\_canvas} at
+  the include level; \texttt{art\_texture.cc} is the thin Vulkan-aware wrapper.
+\end{itemize}
+
+\subsection{Runtime frame flow}\label{runtime-frame-flow}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  The host owns the platform window and a \texttt{Renderer}. It implements the
+  \texttt{SurfaceProvider}, \texttt{AssetReader} and \texttt{FrameWaker} seams from
+  \texttt{core/gpu/platform.hh}.
+\item
+  The application builds a frame into reusable buffers: curve records
+  (\texttt{Canvas} default path), SDF shape vertices (\texttt{Canvas::useShapes}), text
+  quads, background/foreground \texttt{ImageDraw} lists.
+\item
+  \texttt{Renderer::draw()} composites, in order: camera/external image, background
+  images, SDF shapes, the curve overlay (compute tiling + coverage), foreground
+  images, then the pass hook (text). The sRGB text pass, when active, is a second render
+  pass so the blend reads the page in linear light.
+\item
+  Two frames are in flight. The curve-overlay path is single-buffered and
+  serializes against the previous frame; shape-path hosts get full CPU/GPU
+  overlap. The compute rasterizer\textquotesingle s large resources are allocated lazily on
+  the first non-empty upload, so a shapes-only host never pays for them.
+\item
+  \texttt{Renderer::recreate\_surface()} handles a window that dies and comes back
+  under a live process without rebuilding the device, pipelines or textures.
+  It reports incompatibility (format/colour-space change) instead of guessing.
+\end{enumerate}
+
+\subsection{Ownership and lifetime}\label{ownership-and-lifetime}
+
+\begin{itemize}
+\tightlist
+\item
+  The type that creates a Vulkan handle destroys it. \texttt{Renderer} owns the
+  device, swapchain, pipelines and atlases; it exposes borrowed handles
+  (\texttt{vce::vk::device(r)}, \texttt{vce::vk::queue(r)} in \texttt{gpu/renderer\_vk.hh},
+  \texttt{vce::textAtlasImage(r)} in \texttt{text/text\_atlas\_vk.hh}) for a consumer that needs to
+  write the atlas itself. \texttt{renderer.hh} and \texttt{platform.hh} include no Vulkan
+  (\texttt{check\_deps.py} enforces it); \texttt{SurfaceProvider} uses opaque \texttt{VceInstance}/\texttt{VceSurface}.
+  \texttt{vce::vk::deviceInterop(r)} bundles those handles, the queue family and the
+  features the Renderer enabled for a consumer that adopts the device in another
+  library (vk\_compute, \href{decisions/0011-vk-compute-relationship.md}{ADR 0011};
+  vk\_canvas itself depends on neither).
+\item
+  \texttt{OverlayRasterizer} and \texttt{ImageLayer} are renderer-internal owners with
+  explicit \texttt{cleanup()}. Copy construction/assignment is deleted on all three;
+  a copy would double-free. \texttt{owner\_semantics\_test} pins this at compile time.
+\item
+  \texttt{Canvas} owns nothing on the GPU. It appends to caller-owned vectors; the
+  caller clears/reuses them once per frame.
+\item
+  \texttt{AssetReader}/\texttt{SurfaceProvider}/\texttt{FrameWaker} are borrowed by reference for
+  the renderer\textquotesingle s lifetime. The host outlives the renderer.
+\item
+  \texttt{wip/} is not part of any target and has no lifetime guarantees.
+\end{itemize}
+
+\subsection{Error handling}\label{error-handling}
+
+Phase 3 applied this policy (see \href{RELIABILITY.md}{\texttt{RELIABILITY.md}} and
+\href{decisions/0003-vulkan-error-and-recovery-policy.md}{ADR 0003}):
+
+\begin{itemize}
+\tightlist
+\item
+  Every Vulkan call that can fail is checked with file/line/result context.
+\item
+  Construction fails loudly and leaves no half-initialized owner.
+\item
+  \texttt{cleanup()} is idempotent and safe after a partial init.
+\item
+  Recoverable conditions (out-of-date/suboptimal swapchain, surface lost,
+  device lost) are reported through a return value or status, not an exception
+  from a destructor or a hot-path call.
+\item
+  No \texttt{vkQueueWaitIdle} in a per-frame path unless the caller explicitly asked
+  for it.
+\end{itemize}
+
+Recovery paths are covered by \texttt{renderer\_lifecycle\_test}; validation runs are
+part of \texttt{tools/audit.sh}.
+
+\subsection{Threading contract}\label{threading-contract}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{Renderer::draw()}, swapchain recreation and texture upload are render-thread
+  operations.
+\item
+  \texttt{Renderer::update\_camera\_frame()} may be called from another thread; the
+  Android HWB path is guarded by \texttt{hwb\_mutex\_} and the pending frame is consumed
+  on the render thread.
+\item
+  \texttt{FrameWaker::wake()} may be called from any thread; the platform
+  implementation owns its synchronization.
+\item
+  \texttt{Renderer::consume\_frame\_ready()} / the atomic wake flag are the cross-thread
+  signal. Nothing else is implicitly thread-safe.
+\item
+  \texttt{app\_shell} hosts own their event queues and document their own locking.
+\end{itemize}
+
+\subsection{Public-header boundaries}\label{public-header-boundaries}
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{core/base/types.hh} is a base-level header and \texttt{core/draw/canvas.hh} is a
+  draw-level header; neither may pull Vulkan or platform SDKs.
+\item
+  \texttt{core/gpu/renderer.hh} is a GPU-level header; it exposes Vulkan types and the
+  platform seam, and hides its state behind \texttt{std::unique\_ptr\textless{}Impl\textgreater{}}. \texttt{ui/} must
+  not include it.
+\item
+  \texttt{core/gpu/output\_target.hh} is Vulkan-free: local \texttt{OutputFormat} /
+  \texttt{OutputColorSpace} plus a compatibility overload that appears only when
+  vulkan.h was included first. \texttt{core/gpu/platform.hh} is the only core header
+  allowed to depend on Vulkan\textquotesingle s platform surface types; it is implemented by
+  the backends.
+\item
+  \texttt{app\_shell/host.hh} and \texttt{app\_view.hh} are the program seam; they use portable
+  \texttt{LayoutRect}/\texttt{ColorRef}, not Win32 types.
+\end{itemize}
+
+\subsection{Known deviations (tracked in the roadmap)}\label{known-deviations-tracked-in-the-roadmap}
+
+\begin{itemize}
+\tightlist
+\item
+  The largest engine TU is \texttt{core/gpu/overlay.cc} at 677 lines; it is one
+  subsystem (tiling/coverage), not a mixed TU. The renderer split\textquotesingle s largest TU
+  is \texttt{renderer.cc} at 632 lines. No further split is justified by the Phase 4
+  size measurements.
+\item
+  \texttt{core/base/vce\_log.hh} and \texttt{core/gpu/renderer\_vk.hh} contain guarded platform
+  includes (the logging shim and the Android camera path). They are allowlisted
+  in \texttt{check\_deps.py}.
+\item
+  Audit finding 8 remains open: long historical narratives in code comments
+  should move to \texttt{docs/decisions/}, leaving invariants in code.
+\end{itemize}
+
+\end{document}

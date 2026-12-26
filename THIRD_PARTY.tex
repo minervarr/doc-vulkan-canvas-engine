@@ -1,0 +1,141 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Third-party inventory and provenance}\label{third-party-inventory-and-provenance}
+
+Status: canonical, 2026-10-31. This is an inventory, not legal advice. Verify
+the exact obligations with the copyright holders before distributing a binary.
+
+\subsection{Repository license}\label{repository-license}
+
+\texttt{Vk\_Canvas\_Lb\_LAW} is AGPLv3 (see \texttt{../LICENSE}). Static linking into a consumer
+application has license consequences; this document does not interpret them.
+\texttt{app\_shell/} is part of this repository and is covered by the same AGPLv3
+license (\texttt{../LICENSE}). It has no separate license file.
+
+\subsection{Submodules and vendored code}\label{submodules-and-vendored-code}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Component & Location & Version / commit & License \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{vulkan\_font\_engine} & separate repository, \texttt{FONT\_ENGINE\_DIR} (default: sibling \texttt{../vulkan\_font\_engine}) & \texttt{4f5c477d5a19b87dc7a0d55ef2a776b127d8f88a} & AGPLv3 (its \texttt{LICENSE}) \\
+FreeType & \texttt{vulkan\_font\_engine/third\_party/freetype} & \texttt{5336c0d4da22a13dab3389eb153b12672fdf841c} (\texttt{VER-2-14-3-71-g5336c0d4}) & FreeType License (FTL) \textbf{or} GPLv2+; see \texttt{LICENSE.TXT} and \texttt{docs/FTL.TXT} \\
+\texttt{img\_decode\_kit} & \texttt{first\_party/img\_decode\_kit} & checked in (no submodule) & no license file in the directory; verify \\
+stb\_image & \texttt{img\_decode\_kit/core/stb\_image.h} & v2.30 & public domain \textbf{or} MIT (dual, in-header) \\
+stb\_image\_write & \texttt{first\_party/img\_decode\_kit/core/stb\_image\_write.h} & v1.16 & public domain \textbf{or} MIT (dual, in-header) \\
+libjpeg-turbo & optional, supplied by the consumer as \texttt{turbojpeg-static} & not vendored & IJG / BSD-style / zlib; check the consumer\textquotesingle s copy \\
+\end{longtable}
+}
+
+\texttt{img\_decode\_kit} works without libjpeg-turbo (stb\_image covers JPEG); when a
+consumer provides the target, its license is the consumer\textquotesingle s responsibility.
+
+\subsection{Generated or build-time material}\label{generated-or-build-time-material}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Material & Source & Provenance \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Wayland \texttt{xdg-shell} and \texttt{idle-inhibit} stubs & system \texttt{wayland-protocols} XML, \texttt{wayland-scanner} & generated at build time, not committed \\
+SPIR-V shaders & \texttt{shaders\_src/*.slang} (all canvas shaders) and the font engine\textquotesingle s text shaders & compiled per platform by the consuming build; \texttt{slangc} from the Vulkan SDK \\
+\texttt{ui\_min\_text\_size.gen.h} & \texttt{vulkan\_font\_engine/tools/min\_text\_size} + the app\textquotesingle s fonts & optional per-application artifact; app\_shell now takes the floor as an argument \\
+\texttt{CompositePush} check & \texttt{cmake/check\_composite\_pc.cmake} & compares \texttt{renderer.cc} and the shared shader\textquotesingle s push block at build time \\
+\end{longtable}
+}
+
+\subsection{Fonts and test assets}\label{fonts-and-test-assets}
+
+No font files are checked into \texttt{Vk\_Canvas\_Lb\_LAW}. The probes expect an
+application-supplied face under \texttt{assets/fonts/...}; when it is absent they exit
+77. The dev test harness uses only a numeric stub for the readable-size floor.
+Any font shipped by a consumer has its own license (often OFL); keep it with the
+app\textquotesingle s asset licenses.
+
+\subsection{Workspace-only material}\label{workspace-only-material}
+
+\texttt{minervarrRepos.json} at the workspace root is a GitHub API dump used to locate
+sibling repositories. The workspace root is not a git repository. It is not part
+of the library or its build.
+
+\subsection{Updating this file}\label{updating-this-file}
+
+When a submodule advances, or a new vendored file is added, update the commit and
+license row. If a license is unknown, write \texttt{verify} rather than guessing.
+
+\end{document}

@@ -1,0 +1,348 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Testing}\label{testing}
+
+Status: canonical, 2026-10-31. The convention is inherited from the rest of the
+family: plain \texttt{assert()}, no test framework, CTest as the discovery/runner.
+
+\subsection{One command}\label{one-command}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\ExtensionTok{Vk\_Canvas\_Lb\_LAW/tools/audit.sh}
+\end{Highlighting}
+\end{Shaded}
+
+It runs the dependency/source-inventory check, configures and builds the Vk dev
+tree, builds the header self-containment target, runs every unit test, checks
+the Release per-feature binary-size budgets, then the Phase 3 stages:
+validation-layer GPU runs, ASan+UBSan CTest, soak repeats and libFuzzer. The
+same dev tree includes \texttt{app\_shell/}, so the header check, unit tests, sanitizers
+and fuzz stage cover both libraries. Build trees default to
+\texttt{/tmp/opencode/\{vk-dev,vk-size,vk-size-nogc\}} (plus \texttt{-validation},
+\texttt{-sanitize}, \texttt{-fuzz}); override with \texttt{VK\_BUILD\_DIR} / \texttt{VK\_SIZE\_DIR} /
+\texttt{VK\_SIZE\_NOGC\_DIR} / \texttt{VK\_VALIDATION\_DIR} / \texttt{VK\_SANITIZE\_DIR} / \texttt{VK\_FUZZ\_DIR}.
+Build trees are reused, never deleted.
+
+Stage switches: \texttt{VK\_AUDIT\_VALIDATION=0}, \texttt{VK\_AUDIT\_SANITIZE=0}, \texttt{VK\_AUDIT\_SOAK=0},
+\texttt{VK\_AUDIT\_FUZZ\_SECONDS=0}, \texttt{VK\_AUDIT\_SIZE=0}. A stage that cannot run prints why
+and is skipped; it is never counted as a pass.
+
+Run a single side manually:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/vk{-}dev }\AttributeTok{{-}G}\NormalTok{ Ninja }\AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Debug}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/vk{-}dev}
+\ExtensionTok{ctest} \AttributeTok{{-}{-}test{-}dir}\NormalTok{ /tmp/opencode/vk{-}dev }\AttributeTok{{-}{-}output{-}on{-}failure}
+\ExtensionTok{ctest} \AttributeTok{{-}{-}test{-}dir}\NormalTok{ /tmp/opencode/vk{-}dev }\AttributeTok{{-}R}\NormalTok{ layout\_test }\AttributeTok{{-}{-}output{-}on{-}failure}
+\end{Highlighting}
+\end{Shaded}
+
+The main dev tree already builds app\_shell and its tests. The standalone
+harness is kept for working on app\_shell alone:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/app\_shell/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/app{-}shell{-}dev }\AttributeTok{{-}G}\NormalTok{ Ninja }\AttributeTok{{-}DCMAKE\_BUILD\_TYPE}\OperatorTok{=}\NormalTok{Debug}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/app{-}shell{-}dev}
+\ExtensionTok{ctest} \AttributeTok{{-}{-}test{-}dir}\NormalTok{ /tmp/opencode/app{-}shell{-}dev }\AttributeTok{{-}{-}output{-}on{-}failure}
+\end{Highlighting}
+\end{Shaded}
+
+\subsection{Tiers}\label{tiers}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llll@{}}
+\toprule\noalign{}
+Label & What & Needs & Failure policy \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{unit} & pure logic, CPU only, no GPU/swapchain & a compiler; some tests include Vulkan headers & must pass \\
+\texttt{gpu} & headless surface, real swapchain, pixel probes & Vulkan device + built SPIR-V assets & skip \texttt{77} if unavailable \\
+\texttt{bench} & frame/startup/allocation/size & Release build; size budgets in \texttt{tools/size\_budgets.txt} & size overrun fails; timing is report-only until a real scene exists \\
+\texttt{fuzz} & UTF-8/UTF-16, text buffer, HTML sidecar parser & clang + libFuzzer (\texttt{dev/fuzz/}) & crash = bug \\
+\end{longtable}
+}
+
+The current tree has 19 Vk \texttt{unit} tests and 4 app\_shell tests, all in the same
+\texttt{unit} label (23 total). The GPU tests
+(\texttt{text\_edge\_probe}, \texttt{shape\_outline\_probe}, \texttt{gpu\_smoke\_test},
+\texttt{renderer\_lifecycle\_test}) are registered with the \texttt{gpu} label and
+\texttt{SKIP\_RETURN\_CODE\ 77}; the dev superbuild compiles the Slang shaders into
+\texttt{\textless{}build\textgreater{}/assets/shaders} when \texttt{slangc} is found (override with
+\texttt{-DVCE\_SLANGC=/path/to/slangc} or disable with
+\texttt{-DVCE\_DEV\_BUILD\_SHADERS=OFF}). Shaders are emitted as SPIR-V 1.3 through
+glslang, because the renderer asks for a Vulkan 1.1 instance/device. The text
+tests use the canonical \texttt{assets/fonts} face when checked in, otherwise the face
+in the font-engine submodule; with neither they skip (77).
+
+\subsection{Current unit tests}\label{current-unit-tests}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Test & Module & What it pins \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{text\_cover\_test} & \texttt{text\_cover.hh} & sRGB vs linear-light text coverage; the white-ring regression \\
+\texttt{layout\_test} & \texttt{layout.*} & UiScale floor/uncapped scale, dock, cursors, scroll clamp \\
+\texttt{animated\_float\_test} & \texttt{animated\_float.*} & easing, overshoot clamp, restart \\
+\texttt{frame\_input\_test} & \texttt{frame\_input.*} & edge detection, wheel accumulation, key queue \\
+\texttt{output\_target\_test} & \texttt{output\_target.*} & HDR/SDR format resolution and fallbacks \\
+\texttt{gesture\_test} & \texttt{gesture.*} & tap/pan/fling/cancel/long-press ordering \\
+\texttt{text\_buffer\_test} & \texttt{text\_buffer.*} & gap buffer, cursor, line indexing, out-of-range views \\
+\texttt{undo\_redo\_test} & \texttt{undo\_redo.*} & insert/erase undo/redo, coalescing, redo invalidation \\
+\texttt{pager\_test} & \texttt{ui/pager.*} & clamp, settle, fling, page rects, zero viewport \\
+\texttt{widget\_geometry\_test} & \texttt{ui/widgets.*} geometry & toggle/stepper/slider/segment/table rects \\
+\texttt{ui\_state\_test} & \texttt{ui/widgets.*} text state + theme & insertion, deletion, selection, IME, type scale \\
+\texttt{theme\_test} & \texttt{ui/theme}, \texttt{ui/type} & dark/light presets, token override, density, role fit policy \\
+\texttt{context\_widgets\_test} & \texttt{ui/context} + \texttt{ui/ctx\_*} & hover, click, focus order, keyboard, slider drag, scroll, text entry \\
+\texttt{context\_demo\_test} & \texttt{ui/demo/settings\_screen} & a whole screen driven headlessly; app state only \\
+\texttt{canvas\_records\_test} & \texttt{canvas.*} & curve records, SDF packing, images, clipping \\
+\texttt{text\_fit\_test} & \texttt{text\_util.*} & wrap/truncate/two-line breaks; one allocation per output line, not per measured prefix \\
+\texttt{frame\_alloc\_test} & \texttt{ui/ctx\_*}, \texttt{ui/widgets\_*} & zero heap allocations after warm-up in one complete context frame \\
+\texttt{owner\_semantics\_test} & \texttt{Renderer}/\texttt{OverlayRasterizer}/\texttt{ImageLayer} & compile-time non-copyability \\
+\texttt{vk\_result\_test} & \texttt{vk\_check.hh} & VkResult → swapchain/recovery classification \\
+\texttt{renderer\_lifecycle\_test} & \texttt{Renderer} & resize, minimize/restore, surface loss/regain, create/destroy soak (GPU) \\
+\end{longtable}
+}
+
+\subsection{Adding a test}\label{adding-a-test}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\item
+  Put it in \texttt{Vk\_Canvas\_Lb\_LAW/core/tests/\textless{}module\textgreater{}\_test.cc},
+  \texttt{Vk\_Canvas\_Lb\_LAW/ui/tests/\textless{}module\textgreater{}\_test.cc}, or \texttt{app\_shell/tests/}.
+  One binary per module or tightly-related group.
+\item
+  Start with \texttt{\#undef\ NDEBUG} so \texttt{assert()} survives a Release build.
+\item
+  Include only the module under test where possible. Pure tests compile the
+  module \texttt{.cc} directly; they do not link \texttt{vk\_canvas\_core} unless the module\textquotesingle s
+  own symbols need the font/renderer half.
+\item
+  Register it in \texttt{core/CMakeLists.txt} with \texttt{vce\_add\_pure\_test} (engine) or in
+  \texttt{ui/CMakeLists.txt} with \texttt{vce\_add\_ui\_test} (toolkit), passing the
+  module-relative source path:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{vce\_add\_pure\_test}\NormalTok{(my\_module\_test base/my\_module.cc)}
+\FunctionTok{vce\_add\_ui\_test}\NormalTok{(my\_widget\_test)}
+\end{Highlighting}
+\end{Shaded}
+
+  The helpers add the include roots, C++17, warnings, the \texttt{unit} label and
+  \texttt{add\_test} when \texttt{BUILD\_TESTING} is on. UI tests link \texttt{vk\_canvas\_ui}, which
+  links draw+font but never Vulkan.
+\item
+  If the module has a Canvas half, split it (see \texttt{pager.cc} /
+  \texttt{pager\_draw.cc}) instead of dragging Canvas into a logic test.
+\item
+  Run \texttt{tools/audit.sh}; update \texttt{docs/MODULES.md} with the new test.
+\end{enumerate}
+
+\subsection{Testing patterns}\label{testing-patterns}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Record emitters.} \texttt{Canvas} appends plain floats; \texttt{canvas\_records\_test}
+  asserts the record type, centre, half extents, colour, bounding box and the
+  1px tiling margin. Use this instead of a GPU when the question is geometry or
+  clipping.
+\item
+  \textbf{Static owner rules.} \texttt{owner\_semantics\_test} uses \texttt{static\_assert} on
+  \texttt{std::is\_copy\_constructible\_v}; a compile failure is the test.
+\item
+  \textbf{Skip vs fail.} A GPU test that cannot create a headless surface, find a
+  shader, or load a font exits \texttt{77}, and CTest treats it as skipped. A test that
+  can run must fail on a real regression, not silently skip.
+\item
+  \textbf{Goldens.} Prefer structural pixel assertions (background, known rect
+  centres, ink coverage) over an exact hash across drivers. Use lavapipe for a
+  deterministic run when available.
+\end{itemize}
+
+\subsection{Fuzzing}\label{fuzzing}
+
+The parsers that consume untrusted bytes have libFuzzer harnesses under
+\texttt{dev/fuzz/}:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{cmake} \AttributeTok{{-}S}\NormalTok{ Vk\_Canvas\_Lb\_LAW/dev }\AttributeTok{{-}B}\NormalTok{ /tmp/opencode/vk{-}fuzz }\AttributeTok{{-}G}\NormalTok{ Ninja }\DataTypeTok{\textbackslash{}}
+    \AttributeTok{{-}DCMAKE\_CXX\_COMPILER}\OperatorTok{=}\NormalTok{clang++ }\AttributeTok{{-}DVCE\_DEV\_BUILD\_FUZZ}\OperatorTok{=}\NormalTok{ON }\DataTypeTok{\textbackslash{}}
+    \AttributeTok{{-}DVCE\_DEV\_BUILD\_SHADERS}\OperatorTok{=}\NormalTok{OFF }\AttributeTok{{-}DVCE\_DEV\_BUILD\_PLATFORM}\OperatorTok{=}\NormalTok{OFF}
+\FunctionTok{cmake} \AttributeTok{{-}{-}build}\NormalTok{ /tmp/opencode/vk{-}fuzz }\AttributeTok{{-}{-}target}\NormalTok{ utf8\_fuzz text\_buffer\_fuzz html\_strip\_fuzz utf16\_fuzz}
+\ExtensionTok{/tmp/opencode/vk{-}fuzz/fuzz/utf8\_fuzz} \AttributeTok{{-}max\_total\_time}\OperatorTok{=}\NormalTok{30}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{utf8\_fuzz} pins forward progress in the shared decoder, \texttt{text\_buffer\_fuzz}
+drives the gap buffer through arbitrary edit/cursor sequences and checks the
+line/cursor invariants after every step, and \texttt{html\_strip\_fuzz} exercises the
+HTML-sidecar flattener. The JNI seam\textquotesingle s other direction has its own harness in
+\texttt{app\_shell/dev/fuzz/utf16\_fuzz.cc}, built by the same \texttt{dev/fuzz/} tree:
+\texttt{utf16::to\_utf8} / \texttt{to\_utf16} over arbitrary units and bytes, including
+unpaired surrogates and cursor positions past the end. \texttt{tools/audit.sh} runs
+each for \texttt{VK\_AUDIT\_FUZZ\_SECONDS} (default 5) when clang is available. The
+\texttt{wip/archive} prototype is not fuzzed because it is not compiled and has no
+target.
+
+\subsection{What is not tested yet}\label{what-is-not-tested-yet}
+
+\begin{itemize}
+\tightlist
+\item
+  Real \texttt{VK\_ERROR\_DEVICE\_LOST}: the state machine is unit-tested, but the event
+  itself is not injectable without \texttt{VK\_EXT\_device\_fault} or hardware removal.
+\item
+  \texttt{OverlayRasterizer} and \texttt{ImageLayer} resource ownership under allocation
+  failure; the sanitizer and lifecycle soak cover the normal teardown path.
+\item
+  \texttt{textarea}, \texttt{plotview} and \texttt{art\_texture}; widget geometry and text-field
+  state are covered, but their draw calls are not pixel-tested.
+\item
+  Platform hosts (Win32/Wayland/Android) and the Java half.
+\item
+  Exact pixel output across drivers; the GPU tests assert structure, not hashes.
+\item
+  \texttt{app\_shell}\textquotesingle s \texttt{Host}/\texttt{AppView} integration and Android JNI paths.
+\end{itemize}
+
+These gaps are Phase 4/5 work. Until then, changes to those areas need a written
+manual verification note in the commit or PR, and must not claim automated
+coverage.
+
+\subsection{Limitations}\label{limitations}
+
+\begin{itemize}
+\tightlist
+\item
+  The dev tree compiles the SPIR-V assets with \texttt{slangc}; all three GPU tests
+  run on this machine, including text via the font-engine submodule face. A
+  checkout without that submodule skips the text tests; record a skip instead
+  of treating it as a pass.
+\item
+  No CI workflow is checked in yet. \texttt{tools/audit.sh} is the intended CI entry
+  point; adding the workflow is part of the foundation work.
+\item
+  A sanitizer build is \texttt{-DVCE\_DEV\_SANITIZE=ON} in the dev tree; the audit script
+  runs it. There is still no benchmark target (\texttt{docs/PERFORMANCE.md} records the
+  baseline); Phase 4 adds budgets and a regression check.
+\end{itemize}
+
+\end{document}

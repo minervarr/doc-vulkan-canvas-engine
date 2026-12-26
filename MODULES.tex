@@ -1,0 +1,251 @@
+% Options for packages loaded elsewhere
+\PassOptionsToPackage{unicode}{hyperref}
+\PassOptionsToPackage{hyphens}{url}
+\documentclass[
+]{article}
+\usepackage{xcolor}
+\usepackage{amsmath,amssymb}
+\setcounter{secnumdepth}{-\maxdimen} % remove section numbering
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{textcomp} % provide euro and other symbols
+\else % if luatex or xetex
+  \usepackage{unicode-math} % this also loads fontspec
+  \defaultfontfeatures{Scale=MatchLowercase}
+  \defaultfontfeatures[\rmfamily]{Ligatures=TeX,Scale=1}
+\fi
+\usepackage{lmodern}
+\ifPDFTeX\else
+  % xetex/luatex font selection
+\fi
+% Use upquote if available, for straight quotes in verbatim environments
+\IfFileExists{upquote.sty}{\usepackage{upquote}}{}
+\IfFileExists{microtype.sty}{% use microtype if available
+  \usepackage[]{microtype}
+  \UseMicrotypeSet[protrusion]{basicmath} % disable protrusion for tt fonts
+}{}
+\makeatletter
+\@ifundefined{KOMAClassName}{% if non-KOMA class
+  \IfFileExists{parskip.sty}{%
+    \usepackage{parskip}
+  }{% else
+    \setlength{\parindent}{0pt}
+    \setlength{\parskip}{6pt plus 2pt minus 1pt}}
+}{% if KOMA class
+  \KOMAoptions{parskip=half}}
+\makeatother
+\usepackage{longtable,booktabs,array}
+\usepackage{caption}
+\captionsetup[table]{skip=6pt}
+\newcounter{none} % for unnumbered tables
+\usepackage{calc} % for calculating minipage widths
+% Correct order of tables after \paragraph or \subparagraph
+\usepackage{etoolbox}
+\makeatletter
+\patchcmd\longtable{\par}{\if@noskipsec\mbox{}\fi\par}{}{}
+\makeatother
+% Allow footnotes in longtable head/foot
+\IfFileExists{footnotehyper.sty}{\usepackage{footnotehyper}}{\usepackage{footnote}}
+\makesavenoteenv{longtable}
+\setlength{\emergencystretch}{3em} % prevent overfull lines
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{bookmark}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{} % add URL line breaks if available
+\urlstyle{same}
+% fallback for those not using the hyperref driver hyperxmp:
+\makeatletter
+\@ifundefined{xmpquote}{\newcommand{\xmpquote}[1]{#1}}{}
+\makeatother
+\hypersetup{
+  hidelinks,
+  pdfcreator={LaTeX via pandoc}}
+
+\author{}
+\date{}
+
+\begin{document}
+
+\section{Module index}\label{module-index}
+
+Status: canonical, 2026-12-19. This is the audit index: what exists, what it
+depends on, what tests it, and whether it is compiled. Update it whenever a file
+moves, a target is split, or a test is added.
+
+Current shape: \textbf{55 compiled \texttt{.cc} files} --- 29 in the nine engine module
+directories (\texttt{geom/}, \texttt{color/}, \texttt{paint/}, \texttt{base/}, \texttt{input/}, \texttt{layout/}, \texttt{draw/}, \texttt{text/}, \texttt{gpu/}) and 26 under \texttt{ui/}
+(25 in \texttt{vk\_canvas\_ui}, one demo in \texttt{vk\_canvas\_ui\_demo}). Engine targets:
+\texttt{vk\_canvas\_base} (base + input + layout), \texttt{vk\_canvas\_draw}, \texttt{vk\_canvas\_text}, \texttt{vk\_canvas\_gpu},
+plus the CPU-only value targets \texttt{vce\_geom}, \texttt{vce\_color}, \texttt{vce\_paint} below base;
+\texttt{vk\_canvas\_engine} is the base+draw+gpu interface (shapes only), and the toolkit is
+\texttt{vk\_canvas\_ui}. \texttt{vk\_canvas\_core} is deprecated: an INTERFACE alias of \texttt{vk\_canvas\_engine} +
+\texttt{vk\_canvas\_text} + \texttt{vk\_canvas\_ui} that prints a CMake deprecation message, removed
+next release. Replacement link sets: engine = \texttt{vk\_canvas\_engine}; text =
+\texttt{vk\_canvas\_engine\ vk\_canvas\_text}; ui = \texttt{vk\_canvas\_engine\ vk\_canvas\_text\ vk\_canvas\_ui}.
+\texttt{-DVCE\_BUILD\_UI=OFF} configures without the toolkit; the option defaults ON.
+\texttt{tools/check\_deps.py} checks the per-target source inventory, every include edge
+of the layer graph (core, ui, app\_shell, platform, consumers; see
+\href{ARCHITECTURE.md}{\texttt{ARCHITECTURE.md}}), the exact link set of every target, and the
+platform/WIP/UI include rules. Rationale for the
+boundaries is in \href{decisions/README.md}{\texttt{decisions/}}. Release module objects
+carry function/data sections and consumers link with section GC
+(\texttt{cmake/VceModules.cmake}), so an unused function inside a pulled object is
+dropped as well.
+
+\subsection{Compiled engine}\label{compiled-engine}
+
+Files are module-relative. \texttt{base/}, \texttt{input/} and \texttt{layout/} compile into
+\texttt{vk\_canvas\_base}; \texttt{draw/} into \texttt{vk\_canvas\_draw}; \texttt{text/} into \texttt{vk\_canvas\_text}; \texttt{gpu/} into \texttt{vk\_canvas\_gpu}.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+Module & Files & Lines & Depends on & Tests & Notes \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+geometry & \texttt{geom/vce\_geom.hh}, \texttt{geom/geom.cc} & \textasciitilde90 & stdlib only & \texttt{paint\_test} & \texttt{vce\_geom}. \texttt{Vec2}, \texttt{Rect}, \texttt{Transform2D} (compose, inverse). \\
+colour & \texttt{color/vce\_color.hh}, \texttt{color/color.cc} & \textasciitilde190 & stdlib only & \texttt{color\_test} & \texttt{vce\_color}. \texttt{Color}, sRGB/linear, premultiply, \texttt{OutputEncode} policy + \texttt{authoredToOutput}, 8-bit/BGR packing, \textbf{the one palette} (\texttt{palette::}; \texttt{col::}, \texttt{ui::Colors} and \texttt{ColorRef} resolve to it). \\
+paint & \texttt{paint/vce\_paint.hh}, \texttt{paint/paint.cc} & \textasciitilde160 & vce\_color, vce\_geom & \texttt{paint\_test} & \texttt{vce\_paint}. \texttt{Paint} (solid / linear / radial, up to 8 stops), \texttt{Stroke} (width, cap, join; Round/Round default), \texttt{FillRule}. \\
+value types & \texttt{base/types.hh}, \texttt{base/texture.hh} & \textasciitilde97 & vce\_color, vce\_geom & header check & \texttt{types.hh} is now an adapter re-exporting \texttt{Color} and \texttt{Rect}; texture handle/format. Must stay Vulkan-free. \\
+record layout & \texttt{draw/record\_layout.hh} & \textasciitilde75 & base, color, geom & compile-time & The one header with the \texttt{static\_assert}s on curve record (20 floats), shape vertex (14), \texttt{Color}/\texttt{Rect}/\texttt{ImageDraw} sizes and offsets. \\
+logging & \texttt{base/vce\_log.hh} & \textasciitilde30 & stdlib, guarded \texttt{android/log.h} & header check & Allowlisted platform shim. \\
+platform seam & \texttt{gpu/platform.hh} & \textasciitilde36 & Vulkan, \texttt{base/asset\_io.hh} & header check & The only core header with platform surface types; implemented by the backends. \\
+input & \texttt{input/input.hh}, \texttt{input/keys.hh}, \texttt{input/frame\_input.*}, \texttt{input/gesture.*} & \textasciitilde398 & types/stdlib & \texttt{frame\_input\_test}, \texttt{gesture\_test} & \texttt{FrameInput} is the per-frame edge detector; \texttt{GestureRecognizer} is the touch classifier. \\
+layout/animation & \texttt{layout/layout.*}, \texttt{base/animated\_float.*} & \textasciitilde163 & types/stdlib & \texttt{layout\_test}, \texttt{animated\_float\_test} & Pure math: scale, dock, cursors, interpolation. \\
+text data & \texttt{base/text\_buffer.*}, \texttt{base/undo\_redo.*} & \textasciitilde360 & stdlib & \texttt{text\_buffer\_test}, \texttt{undo\_redo\_test} & Gap buffer + edit history. No Canvas, no font, no Vulkan. \\
+draw & \texttt{draw/canvas.*} & \textasciitilde800 & types, texture, vce\_paint & \texttt{canvas\_records\_test} & Shapes, images, clip, rotation: emits curve records or SDF shape quads. No text, no font header or link. \texttt{ImageTone} holds the tone/HDR state; an emitter seam (\texttt{curves()}, \texttt{appendCurve()}, \texttt{clipCurvesFrom()}, \texttt{rotate()}, \texttt{attachment()}) serves vk\_canvas\_text. The test inspects the floats directly. \\
+text & \texttt{text/text\_canvas.*}, \texttt{text/text\_compat.hh} & \textasciitilde640 & draw, gpu, font\_core, font\_gpu & \texttt{text\_paths\_test}, \texttt{text\_api\_test}, \texttt{text\_fit\_test}, probes & \texttt{TextCanvas::of(canvas)}: Sharp routing (\texttt{useTextAtlas}), Exact (\texttt{useExactText}), \texttt{textTransformed}, measurement, \texttt{mathGlyph}, \texttt{button}, \texttt{occlude}. \texttt{textOf(canvas)} is the migration bridge. \\
+text atlas pass & \texttt{text/text\_atlas.*}, \texttt{text/text\_atlas\_pass.hh}, \texttt{text/text\_atlas\_\{upload,pipeline\}.cc}, \texttt{text/text\_atlas\_vk.hh} & \textasciitilde850 & gpu (\texttt{renderer\_vk.hh}), font\_core & \texttt{gpu\_smoke\_test}, \texttt{text\_edge\_probe} & \texttt{vce::TextAtlasPass}, the Renderer\textquotesingle s \texttt{RenderPassHook} for text: atlas image, quad pipeline, per-frame VBOs. \texttt{vce::uploadTextAtlas(renderer,\ font)} registers it. \\
+text helpers & \texttt{text/text\_util.*}, \texttt{text/responsive\_text.hh}, \texttt{text/text\_cover.hh}, \texttt{text/font\_assets.hh} & \textasciitilde330 & TextCanvas, types & \texttt{text\_cover\_test}, \texttt{text\_fit\_test} & Truncate/wrap/center, text-size formula, linear-light coverage math, \texttt{VfeAssets} adapter. \\
+GPU orchestration & \texttt{gpu/renderer.hh}, \texttt{gpu/renderer\_impl.hh}, \texttt{gpu/renderer.cc}, \texttt{gpu/renderer\_api.cc}, \texttt{gpu/renderer\_\{device,swapchain,camera,shapes,readback,vk\}.cc}, \texttt{gpu/renderer\_vk.hh}, \texttt{gpu/vk\_util.hh} & \textasciitilde3,050 & platform, canvas, overlay, image\_layer, output\_target, vk\_check & \texttt{gpu\_smoke\_test}, \texttt{renderer\_lifecycle\_test}, probes & \textbf{Split.} Public header is a pimpl; largest renderer TU 632 lines. Checked calls, device/surface-loss state. \texttt{renderer\_text*.cc} is the atlas quad pipeline and stays here (text sits above gpu; see ARCHITECTURE). \\
+checked calls & \texttt{gpu/vk\_check.hh} & \textasciitilde85 & Vulkan headers & \texttt{vk\_result\_test} & Abort/throw/return policies plus the VkResult classifier; no device needed. \\
+overlay rasterizer & \texttt{gpu/overlay.*} & \textasciitilde800 & platform, output\_target, vk\_check & probes & Compute tiling/coverage path; large resources lazy; init reports shader failure. Largest engine TU (677 lines) but one subsystem. \\
+image layer & \texttt{gpu/image\_layer.*} & \textasciitilde670 & platform, texture, output\_target, vk\_check & probes & Texture upload/draw/reaper; upload failures clean up after themselves. \\
+output target & \texttt{gpu/output\_target.*} & \textasciitilde400 & stdlib only & \texttt{output\_target\_test} & Vulkan-free format/colour-space resolution; the Vulkan adapter is a guarded compatibility overload. \\
+headless & \texttt{gpu/headless.*} & \textasciitilde70 & platform & probes, \texttt{renderer\_lifecycle\_test} & \texttt{VK\_EXT\_headless\_surface} provider for capture/tests; \texttt{set\_extent()} drives resize/minimize. \\
+art texture & \texttt{gpu/art\_texture.*} & \textasciitilde51 & platform, texture, img\_decode & none yet & Read file → decode → texture. Candidate for a CPU/GPU integration test. \\
+benchmark & \texttt{dev/bench/*} & \textasciitilde380 & text, gpu & none (timing, not a test) & \texttt{canvas\_bench}: headless 1080p UI frame, p50/p95; results in \texttt{PERFORMANCE.md}. \\
+vk\_compute seam & \texttt{dev/vkc\_interop/*}, \texttt{gpu/renderer\_vk.hh} (\texttt{deviceInterop}) & \textasciitilde220 & gpu, optional \texttt{VKC\_DIR} & \texttt{vkc\_interop\_test} (skips without vk\_compute) & Consumer-side proof for ADR 0011; vk\_canvas never links vk\_compute. \\
+capture & \texttt{capture/*} & \textasciitilde190 & engine & \texttt{capture\_smoke\_test} & Dev tool, not part of the library. No window system: frame from \texttt{-\/-frame}/config, shaders from \texttt{\textless{}exe\textgreater{}/assets}. \\
+\end{longtable}
+}
+
+\subsection{\texorpdfstring{\texttt{ui/} toolkit}{ui/ toolkit}}\label{ui-toolkit}
+
+Built as \texttt{vk\_canvas\_ui}, which links \texttt{vk\_canvas\_text}, \texttt{vk\_canvas\_draw} and \texttt{vk\_canvas\_base}.
+Its sources and headers include no Vulkan and no \texttt{gpu/} header; the final link
+still carries libvulkan because the font-engine archive (\texttt{FONT\_ENGINE\_DIR}) does.
+Link \texttt{vk\_canvas\_ui} explicitly; the deprecated \texttt{vk\_canvas\_core} alias still carries it for one release.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}llllll@{}}
+\toprule\noalign{}
+Module & Files & Lines & Depends on & Tests & Notes \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+widget contract & \texttt{ui/widgets.hh} & 353 & canvas, frame\_input & all widget tests & Public structs, styles, geometry/draw declarations. \\
+widget helpers & \texttt{ui/widgets\_internal.hh}, \texttt{ui/widgets\_text\_fit.cc} & \textasciitilde45 & canvas, text\_util & indirectly & Shared \texttt{vcenter}/\texttt{drawLabelFit} and the opt-in \texttt{applyTextFit} policy. \\
+context + state & \texttt{ui/context.*}, \texttt{ui/state.*}, \texttt{ui/id.hh} & \textasciitilde346 & canvas, frame\_input, widgets & \texttt{context\_widgets\_test}, \texttt{context\_demo\_test} & Per-frame theme/type binding plus persistent hot/active/focus/scroll/text-edit state; stable FNV Ids. \\
+type roles + theme & \texttt{ui/theme/theme.hh}, \texttt{ui/type.hh} & \textasciitilde172 & base types, type scale, widgets::TextFit & \texttt{theme\_test}, \texttt{ui\_state\_test} & Dark/light presets, token overrides, density; role size + overflow policy. \\
+context widgets & \texttt{ui/widgets\_context.hh}, \texttt{ui/ctx\_*.cc} & \textasciitilde335 & context, theme, legacy widgets & \texttt{context\_widgets\_test} & Toggle/radio/slider/button/text field/scroll list/label over \texttt{ui::Context}; legacy \texttt{widgets::} API unchanged. \\
+text field & \texttt{ui/widgets\_text\_field.cc} & 295 & canvas, keys & \texttt{ui\_state\_test} & UTF-8-safe editing, click mapping, draw. \\
+toggle & \texttt{ui/widgets\_toggle.cc} & 27 & canvas & \texttt{widget\_geometry\_test} & Switch row. \\
+radio & \texttt{ui/widgets\_radio.cc} & 47 & canvas & none yet (draw path) & Content-fitted pill, dot row. \\
+stepper & \texttt{ui/widgets\_stepper.cc} & 35 & canvas & \texttt{widget\_geometry\_test} & − value + cluster. \\
+slider & \texttt{ui/widgets\_slider.cc} & 57 & canvas & \texttt{widget\_geometry\_test} & Geometry + value mapping. \\
+segmented & \texttt{ui/widgets\_segmented.cc} & 35 & canvas & \texttt{widget\_geometry\_test} & N-way exclusive row. \\
+dropdown & \texttt{ui/widgets\_dropdown.cc} & 43 & canvas & none yet (draw path) & Closed field + chevron. \\
+scroll list & \texttt{ui/widgets\_scroll\_list.cc} & 68 & canvas & \texttt{widget\_geometry\_test} (height only) & Windowed rows, pill/underline styles. \\
+table & \texttt{ui/widgets\_table.cc} & 121 & canvas & \texttt{widget\_geometry\_test} (header) & Sortable header, windowed body. \\
+button/group & \texttt{ui/widgets\_button.cc}, \texttt{ui/widgets\_group\_header.cc} & \textasciitilde61 & canvas, text\_util & none yet (draw path) & Fit/two-line button; section label. \\
+text area & \texttt{ui/textarea.*} & \textasciitilde253 & canvas, font & none yet & Scrollable, wrapped text view. \\
+plot view & \texttt{ui/plotview.*} & \textasciitilde345 & canvas & none yet & Plot widget. \\
+pager & \texttt{ui/pager.*}, \texttt{ui/pager\_draw.cc} & \textasciitilde163 & types; draw half uses Canvas & \texttt{pager\_test} & Page model tested without Canvas; \texttt{drawDots()} is separate. \\
+demo & \texttt{ui/demo/settings\_screen.*} & \textasciitilde95 & context, widgets\_context & \texttt{context\_demo\_test} & Separate \texttt{vk\_canvas\_ui\_demo} consumer target; values only in app state. \\
+\end{longtable}
+}
+
+Splitting \texttt{widgets.cc} into one TU per widget is what makes the one-widget
+\texttt{size\_ui\_toggle} probe 32.8 KB smaller than \texttt{size\_ui\_all\_widgets}
+(\texttt{docs/PERFORMANCE.md}); it also gives each widget an independently auditable
+file. The font engine, not widget code, dominates any text-drawing binary.
+
+\texttt{core/tests/} holds 21 test binaries (17 CPU-only plus the 4 GPU tests
+\texttt{text\_edge\_probe}, \texttt{shape\_outline\_probe}, \texttt{gpu\_smoke\_test},
+\texttt{renderer\_lifecycle\_test}); \texttt{ui/tests/} holds 7 (\texttt{pager\_test},
+\texttt{widget\_geometry\_test}, \texttt{ui\_state\_test}, \texttt{theme\_test}, \texttt{context\_widgets\_test},
+\texttt{context\_demo\_test}, \texttt{frame\_alloc\_test}); \texttt{app\_shell/tests/} holds 5. The
+dev ctest tree registers 40 tests (the 33 above plus the font engine\textquotesingle s 7 \texttt{vfe\_*} tests); 40/40 pass on this
+machine as of 2026-12-19, and the whole set is leak-free
+under ASan+UBSan. The text tests use the canonical \texttt{assets/fonts} face when
+checked in, otherwise the small face in the font engine checkout (\texttt{FONT\_ENGINE\_DIR}); with neither
+they skip (exit 77). Shaders compile to SPIR-V 1.3 through glslang because the
+renderer asks for a Vulkan 1.1 device.
+
+\subsection{\texorpdfstring{Not compiled: \texttt{wip/}}{Not compiled: wip/}}\label{not-compiled-wip}
+
+\textasciitilde75 lines. No target, no supported API. Phase 6 deleted \texttt{canvas\_host}, \texttt{vulkan\_state},
+\texttt{compute\_context}, \texttt{text\_editor} and \texttt{font\_weight.hh} (git history keeps them;
+reasons in \href{../wip/README.md}{\texttt{../wip/README.md}}).
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+File & Status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{archive.*} & Portable persistence prototype; unused by the engine. Decide with a consumer. \\
+\end{longtable}
+}
+
+\subsection{Platform backends}\label{platform-backends}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Backend & Files & Status \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Linux/Wayland & \texttt{platform/linux/*} & builds \texttt{vk\_canvas\_wayland}; no shader compilation in this target \\
+Windows & \texttt{platform/windows/*} & Win32 + \texttt{Build.bat}; compiles shaders via \texttt{VceShaders.cmake} \\
+Android & \texttt{platform/android/*} & Gradle + NDK; camera/HWB path lives in \texttt{core/gpu/renderer\_camera.cc} behind \texttt{\_\_ANDROID\_\_} \\
+\end{longtable}
+}
+
+\subsection{app\_shell}\label{app_shell}
+
+\texttt{app\_shell/} is a top-level directory in this repository, not a separate one.
+Portable target: \texttt{ui\_metrics}, \texttt{ui\_orientation}, \texttt{utf16\_utf8}, \texttt{app\_paths}
+(desktop). Hosts: Win32, Wayland, Android. The four CPU-only tests are wired
+through \texttt{dev/CMakeLists.txt} and run in the same \texttt{ctest} as the engine; the
+UTF-16 libFuzzer harness lives in \texttt{app\_shell/dev/fuzz/utf16\_fuzz.cc} and is
+built by \texttt{dev/fuzz/} (\texttt{VCE\_DEV\_BUILD\_FUZZ=ON}). \texttt{ui\_metrics} now includes only
+the base-layer \texttt{type\_scale.hh}; \texttt{computeUiMetrics(shortSide,\ minReadablePx)}
+takes the app\textquotesingle s font-derived floor, so no generated header is required.
+
+\subsection{Updating this index}\label{updating-this-index}
+
+\begin{itemize}
+\tightlist
+\item
+  Add a row when a file or module is added.
+\item
+  Move a row to \texttt{wip/} when a prototype is quarantined.
+\item
+  Name the test binary that actually covers the module; "none yet" is honest
+  and visible.
+\item
+  Keep the compiled-source count in sync with \texttt{tools/check\_deps.py}.
+\end{itemize}
+
+\end{document}
