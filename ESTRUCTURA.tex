@@ -2,26 +2,26 @@
 \usepackage[T1]{fontenc}\usepackage{lmodern}\usepackage[margin=2.2cm]{geometry}\usepackage{enumitem}
 \newcommand{\code}[1]{\texttt{#1}}
 \begin{document}
-\section*{VkCanvasLbLaw: repository structure (updated 2026-12-26)}
+\section*{VulkanCanvas: repository structure (updated 2026-12-26)}
 Three sibling repositories, none inside another:
 \begin{itemize}[nosep]
-\item \code{src\_VkCanvasLbLaw}: ONLY the essential engine (modules \code{geom color paint base input layout draw gpu text ui}, \code{app\_shell} portable part, \code{shaders\_src}, \code{cmake}, \code{first\_party/img\_decode\_kit}), \code{LICENSE}, \code{ESSENCE.tex}, and the submodule \code{src\_VulkanFontEngine} (text). There is no \code{core/} folder and no platform code.
-\item \code{test\_VkCanvasLbLaw}: tests, probes, benchmarks, fuzzers, tools, the headless \code{capture/} runner, the UI demo \code{examples/ui/demo}, the runnable working copies of the platform glue in \code{glue/\{linux,windows,android\}}, and the top-level build of everything.
-\item \code{doc\_VkCanvasLbLaw}: documentation, Lean proofs, baselines, and the platform recipes in \code{recipes/}: \code{RECIPE\_LINUX\_WAYLAND.tex}, \code{RECIPE\_WINDOWS\_WIN32.tex}, \code{RECIPE\_ANDROID.tex} (what to implement, exact calls, order, and every file verbatim; render with \code{lualatex}).
+\item \code{src\_VulkanCanvas}: ONLY the essential engine (modules \code{geom color paint base input layout draw gpu text ui}, \code{app\_shell} portable part, \code{shaders\_src}, \code{cmake}, \code{first\_party/img\_decode\_kit}), \code{LICENSE}, \code{ESSENCE.tex}, and the submodule \code{src\_VulkanFontEngine} (text). There is no \code{core/} folder and no platform code.
+\item \code{test\_VulkanCanvas}: tests, probes, benchmarks, fuzzers, tools, the headless \code{capture/} runner, the UI demo \code{examples/ui/demo}, the runnable working copies of the platform glue in \code{glue/\{linux,windows,android\}}, and the top-level build of everything.
+\item \code{doc\_VulkanCanvas}: documentation, Lean proofs, baselines, and the platform recipes in \code{recipes/}: \code{RECIPE\_LINUX\_WAYLAND.tex}, \code{RECIPE\_WINDOWS\_WIN32.tex}, \code{RECIPE\_ANDROID.tex} (what to implement, exact calls, order, and every file verbatim; render with \code{lualatex}).
 \end{itemize}
-The old platform repositories \code{src\_linux\_VkCanvasLbLaw}, \code{src\_windows\_VkCanvasLbLaw}, \code{src\_android\_VkCanvasLbLaw} are no longer submodules of the essential repository (they stay untouched on GitHub as delete candidates). Their code was copied (never moved) to \code{test\_VkCanvasLbLaw/glue} and into the recipes.
+The old platform repositories \code{src\_linux\_VkCanvasLbLaw}, \code{src\_windows\_VkCanvasLbLaw}, \code{src\_android\_VkCanvasLbLaw} are no longer submodules of the essential repository (they stay untouched on GitHub as delete candidates). Their code was copied (never moved) to \code{test\_VulkanCanvas/glue} and into the recipes.
 \subsection*{Old path to new location}
 \begin{tabular}{ll}
 \code{core/<module>/...} & \code{<module>/...} (root of \code{src\_})\\
-\code{core/capture/} & \code{test\_VkCanvasLbLaw/capture/}\\
-\code{ui/demo/} & \code{test\_VkCanvasLbLaw/examples/ui/demo/}\\
+\code{core/capture/} & \code{test\_VulkanCanvas/capture/}\\
+\code{ui/demo/} & \code{test\_VulkanCanvas/examples/ui/demo/}\\
 \code{first\_party/img\_decode\_kit/core/} & \code{first\_party/img\_decode\_kit/}\\
-\code{platform/linux/} & \code{test\_VkCanvasLbLaw/glue/linux/}, recipe \code{RECIPE\_LINUX\_WAYLAND.tex}\\
-\code{platform/windows/} & \code{test\_VkCanvasLbLaw/glue/windows/}, recipe \code{RECIPE\_WINDOWS\_WIN32.tex}\\
-\code{platform/android/} & \code{test\_VkCanvasLbLaw/glue/android/}, recipe \code{RECIPE\_ANDROID.tex}\\
-\code{app\_shell/os/\{wayland,win32,android,...\}\_host.cc}, \code{idle\_sample.cc} & \code{test\_VkCanvasLbLaw/glue/<platform>/}\\
-\code{app\_shell/platform/android/java/} & \code{test\_VkCanvasLbLaw/glue/android/app\_shell/java/}\\
-\code{app\_shell/dev/ui\_min\_text\_size.gen.h.in} & \code{test\_VkCanvasLbLaw/tools/app\_shell\_dev/}\\
+\code{platform/linux/} & \code{test\_VulkanCanvas/glue/linux/}, recipe \code{RECIPE\_LINUX\_WAYLAND.tex}\\
+\code{platform/windows/} & \code{test\_VulkanCanvas/glue/windows/}, recipe \code{RECIPE\_WINDOWS\_WIN32.tex}\\
+\code{platform/android/} & \code{test\_VulkanCanvas/glue/android/}, recipe \code{RECIPE\_ANDROID.tex}\\
+\code{app\_shell/os/\{wayland,win32,android,...\}\_host.cc}, \code{idle\_sample.cc} & \code{test\_VulkanCanvas/glue/<platform>/}\\
+\code{app\_shell/platform/android/java/} & \code{test\_VulkanCanvas/glue/android/app\_shell/java/}\\
+\code{app\_shell/dev/ui\_min\_text\_size.gen.h.in} & \code{test\_VulkanCanvas/tools/app\_shell\_dev/}\\
 \code{\$\{FONT\_ENGINE\_DIR\}/core}, \code{.../tools/min\_text\_size} & \code{\$\{FONT\_ENGINE\_DIR\}} (root), \code{test\_VulkanFontEngine/tools/min\_text\_size}\\
 \end{tabular}
 \paragraph{Windows status.} Windows is on hold (certificates). The Windows recipe and glue are a reference copy that was never part of a public application; nothing there is maintained.

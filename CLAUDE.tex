@@ -109,16 +109,16 @@
 \section{CLAUDE.md}\label{claudemd}
 
 \begin{quote}
-REFACTOR 2026-12-26 (supersedes the table below where they differ): \texttt{src\_VkCanvasLbLaw} is now ONLY essential code + \texttt{LICENSE} + \texttt{ESSENCE.tex}. \texttt{core/} was flattened to the root (\texttt{base/\ gpu/\ text/\ ...}), \texttt{platform/\{linux,windows,android\}} and \texttt{app\_shell/os} (Host implementations, Java) are no longer in \texttt{src\_}: they are glue, written as recipes in \texttt{recipes/} (\texttt{RECIPE\_LINUX\_WAYLAND.tex}, \texttt{RECIPE\_WINDOWS\_WIN32.tex}, \texttt{RECIPE\_ANDROID.tex}; render with lualatex) with runnable working copies in \texttt{test\_VkCanvasLbLaw/glue/\textless{}platform\textgreater{}}. \texttt{core/capture} -\textgreater{} \texttt{test\_VkCanvasLbLaw/capture}, \texttt{ui/demo} -\textgreater{} \texttt{test\_VkCanvasLbLaw/examples/ui/demo}. The font engine is the submodule \texttt{src\_VulkanFontEngine} of \texttt{src\_VkCanvasLbLaw} (root CMakeLists; no \texttt{core/}); the min-text-size tool is in \texttt{test\_VulkanFontEngine/tools/min\_text\_size}. See \texttt{ESTRUCTURA.tex} for the full path map.
+REFACTOR 2026-12-26 (supersedes the table below where they differ): \texttt{src\_VulkanCanvas} is now ONLY essential code + \texttt{LICENSE} + \texttt{ESSENCE.tex}. \texttt{core/} was flattened to the root (\texttt{base/\ gpu/\ text/\ ...}), \texttt{platform/\{linux,windows,android\}} and \texttt{app\_shell/os} (Host implementations, Java) are no longer in \texttt{src\_}: they are glue, written as recipes in \texttt{recipes/} (\texttt{RECIPE\_LINUX\_WAYLAND.tex}, \texttt{RECIPE\_WINDOWS\_WIN32.tex}, \texttt{RECIPE\_ANDROID.tex}; render with lualatex) with runnable working copies in \texttt{test\_VulkanCanvas/glue/\textless{}platform\textgreater{}}. \texttt{core/capture} -\textgreater{} \texttt{test\_VulkanCanvas/capture}, \texttt{ui/demo} -\textgreater{} \texttt{test\_VulkanCanvas/examples/ui/demo}. The font engine is the submodule \texttt{src\_VulkanFontEngine} of \texttt{src\_VulkanCanvas} (root CMakeLists; no \texttt{core/}); the min-text-size tool is in \texttt{test\_VulkanFontEngine/tools/min\_text\_size}. See \texttt{ESTRUCTURA.tex} for the full path map.
 
 SPLIT LAYOUT (2026-12-25). vulkan\_canvas\_engine (vk\_canvas) is now THREE sibling repositories, none inside another:
-\texttt{src\_VkCanvasLbLaw} (engine only: root CMakeLists, \texttt{core/}, \texttt{ui/}, \texttt{app\_shell/}, \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/} code, LICENSE),
-\texttt{test\_VkCanvasLbLaw} (tests, probes, benchmarks, fuzzers, size probes, \texttt{tools/audit.sh}, \texttt{tools/check\_deps.py}, the top-level CMakeLists that builds and registers every test),
-\texttt{doc\_VkCanvasLbLaw} (this one: CLAUDE.md, README, USAGE*, CHANGELOG.tex, ADRs, manual, Lean proofs, baselines).
-Its siblings of other projects: \texttt{src\_VulkanFontEngine} (+ \texttt{test\_VulkanFontEngine}, which holds the Latin Modern test face) and \texttt{src\_VkCompute}.
-Build and test: \texttt{cmake\ -S\ test\_VkCanvasLbLaw\ -B\ build\ -G\ Ninja\ -DCMAKE\_BUILD\_TYPE=Debug\ \&\&\ cmake\ -\/-build\ build\ \&\&\ ctest\ -\/-test-dir\ build}.
-Variables (sibling defaults, the old names still work as overrides): \texttt{VK\_CANVAS\_DIR} (../src\_VkCanvasLbLaw), \texttt{FONT\_ENGINE\_DIR} (../src\_VulkanFontEngine),
-\texttt{VKC\_DIR} (../src\_VkCompute), plus \texttt{VCE\_DOC\_DIR} (../doc\_VkCanvasLbLaw) and \texttt{FONT\_ENGINE\_TEST\_DIR} (../test\_VulkanFontEngine) in test\_ (the latter only for the Latin Modern test face).
+\texttt{src\_VulkanCanvas} (engine only: root CMakeLists, \texttt{core/}, \texttt{ui/}, \texttt{app\_shell/}, \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/} code, LICENSE),
+\texttt{test\_VulkanCanvas} (tests, probes, benchmarks, fuzzers, size probes, \texttt{tools/audit.sh}, \texttt{tools/check\_deps.py}, the top-level CMakeLists that builds and registers every test),
+\texttt{doc\_VulkanCanvas} (this one: CLAUDE.md, README, USAGE*, CHANGELOG.tex, ADRs, manual, Lean proofs, baselines).
+Its siblings of other projects: \texttt{src\_VulkanFontEngine} (+ \texttt{test\_VulkanFontEngine}, which holds the Latin Modern test face) and \texttt{src\_VulkanCompute}.
+Build and test: \texttt{cmake\ -S\ test\_VulkanCanvas\ -B\ build\ -G\ Ninja\ -DCMAKE\_BUILD\_TYPE=Debug\ \&\&\ cmake\ -\/-build\ build\ \&\&\ ctest\ -\/-test-dir\ build}.
+Variables (sibling defaults, the old names still work as overrides): \texttt{VK\_CANVAS\_DIR} (../src\_VulkanCanvas), \texttt{FONT\_ENGINE\_DIR} (../src\_VulkanFontEngine),
+\texttt{VKC\_DIR} (../src\_VulkanCompute), plus \texttt{VCE\_DOC\_DIR} (../doc\_VulkanCanvas) and \texttt{FONT\_ENGINE\_TEST\_DIR} (../test\_VulkanFontEngine) in test\_ (the latter only for the Latin Modern test face).
 OLD path -\textgreater{} NEW location (the text below still uses the OLD paths, historical):
 
 {\def\LTcaptype{none} % do not increment counter
@@ -129,17 +129,17 @@ old path & new location \\
 \endhead
 \bottomrule\noalign{}
 \endlastfoot
-\texttt{core/} (except \texttt{core/tests/}), \texttt{ui/} (except \texttt{ui/tests/}), \texttt{app\_shell/} (sources, \texttt{os/}, \texttt{cmake/}, Java glue, \texttt{dev/ui\_min\_text\_size.gen.h.in}), \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/*.cc\ *.hh}, \texttt{LICENSE} & \texttt{src\_VkCanvasLbLaw/} (same relative path) \\
-\texttt{core/CMakeLists.txt}, \texttt{ui/CMakeLists.txt}, \texttt{app\_shell/CMakeLists.txt} (test sections removed), no old root CMakeLists & \texttt{src\_VkCanvasLbLaw/} + new root \texttt{CMakeLists.txt} (libraries + shaders) \\
-\texttt{core/tests/*}, \texttt{ui/tests/*}, \texttt{app\_shell/tests/*} & \texttt{test\_VkCanvasLbLaw/tests/core/}, \texttt{tests/ui/}, \texttt{tests/app\_shell/} \\
-\texttt{dev/CMakeLists.txt} (superbuild) and the test sections of core/ui/app\_shell CMakeLists & \texttt{test\_VkCanvasLbLaw/CMakeLists.txt} (+ \texttt{cmake/AppShellTests.cmake}) \\
-\texttt{dev/vkc\_interop/} & \texttt{test\_VkCanvasLbLaw/tests/vkc\_interop/} \\
-\texttt{dev/bench/} (canvas\_bench, \texttt{golden\_hashes.txt}), \texttt{dev/fuzz/}, \texttt{dev/size/} & \texttt{test\_VkCanvasLbLaw/tools/bench/}, \texttt{tools/fuzz/}, \texttt{tools/size/} \\
-\texttt{app\_shell/dev/} (standalone app\_shell dev tree, \texttt{utf16\_fuzz}) & \texttt{test\_VkCanvasLbLaw/tools/app\_shell\_dev/} \\
-\texttt{tools/audit.sh}, \texttt{check\_deps.py}, \texttt{check\_test\_catalog.py}, \texttt{lean\_check.sh}, \texttt{size\_report.sh}, \texttt{size\_budgets.txt}, \texttt{lsan.supp}, \texttt{lsan\_keep\_dl.c} & \texttt{test\_VkCanvasLbLaw/tools/} \\
-\texttt{docs/*} (ROADMAP.md, TESTING.md, ARCHITECTURE.md, decisions/, manual/, baseline/ ...) & \texttt{doc\_VkCanvasLbLaw/} root (\texttt{ROADMAP.md}, \texttt{decisions/}, \texttt{manual/}, \texttt{baseline/} ...) \\
-\texttt{proofs/}, \texttt{CHANGELOG.tex}, \texttt{README.md}, \texttt{USAGE*.md}, \texttt{CLAUDE.md} & \texttt{doc\_VkCanvasLbLaw/} \\
-\texttt{app\_shell/CLAUDE.md}, \texttt{app\_shell/README.md}, \texttt{app\_shell/docs/}, \texttt{platform/linux/README.md}, \texttt{platform/windows/README.md}, \texttt{wip/README.md} & \texttt{doc\_VkCanvasLbLaw/} (same relative path) \\
+\texttt{core/} (except \texttt{core/tests/}), \texttt{ui/} (except \texttt{ui/tests/}), \texttt{app\_shell/} (sources, \texttt{os/}, \texttt{cmake/}, Java glue, \texttt{dev/ui\_min\_text\_size.gen.h.in}), \texttt{platform/}, \texttt{first\_party/}, \texttt{shaders\_src/}, \texttt{cmake/}, \texttt{wip/*.cc\ *.hh}, \texttt{LICENSE} & \texttt{src\_VulkanCanvas/} (same relative path) \\
+\texttt{core/CMakeLists.txt}, \texttt{ui/CMakeLists.txt}, \texttt{app\_shell/CMakeLists.txt} (test sections removed), no old root CMakeLists & \texttt{src\_VulkanCanvas/} + new root \texttt{CMakeLists.txt} (libraries + shaders) \\
+\texttt{core/tests/*}, \texttt{ui/tests/*}, \texttt{app\_shell/tests/*} & \texttt{test\_VulkanCanvas/tests/core/}, \texttt{tests/ui/}, \texttt{tests/app\_shell/} \\
+\texttt{dev/CMakeLists.txt} (superbuild) and the test sections of core/ui/app\_shell CMakeLists & \texttt{test\_VulkanCanvas/CMakeLists.txt} (+ \texttt{cmake/AppShellTests.cmake}) \\
+\texttt{dev/vkc\_interop/} & \texttt{test\_VulkanCanvas/tests/vkc\_interop/} \\
+\texttt{dev/bench/} (canvas\_bench, \texttt{golden\_hashes.txt}), \texttt{dev/fuzz/}, \texttt{dev/size/} & \texttt{test\_VulkanCanvas/tools/bench/}, \texttt{tools/fuzz/}, \texttt{tools/size/} \\
+\texttt{app\_shell/dev/} (standalone app\_shell dev tree, \texttt{utf16\_fuzz}) & \texttt{test\_VulkanCanvas/tools/app\_shell\_dev/} \\
+\texttt{tools/audit.sh}, \texttt{check\_deps.py}, \texttt{check\_test\_catalog.py}, \texttt{lean\_check.sh}, \texttt{size\_report.sh}, \texttt{size\_budgets.txt}, \texttt{lsan.supp}, \texttt{lsan\_keep\_dl.c} & \texttt{test\_VulkanCanvas/tools/} \\
+\texttt{docs/*} (ROADMAP.md, TESTING.md, ARCHITECTURE.md, decisions/, manual/, baseline/ ...) & \texttt{doc\_VulkanCanvas/} root (\texttt{ROADMAP.md}, \texttt{decisions/}, \texttt{manual/}, \texttt{baseline/} ...) \\
+\texttt{proofs/}, \texttt{CHANGELOG.tex}, \texttt{README.md}, \texttt{USAGE*.md}, \texttt{CLAUDE.md} & \texttt{doc\_VulkanCanvas/} \\
+\texttt{app\_shell/CLAUDE.md}, \texttt{app\_shell/README.md}, \texttt{app\_shell/docs/}, \texttt{platform/linux/README.md}, \texttt{platform/windows/README.md}, \texttt{wip/README.md} & \texttt{doc\_VulkanCanvas/} (same relative path) \\
 \texttt{git\_wrapper}, \texttt{git\_wrapper.exe} (root and \texttt{app\_shell/}) & not carried (binaries; use the system \texttt{git\_wrapper}) \\
 \texttt{platform/android/app/src/main/assets/shaders/*.spv} (6 compiled shaders), \texttt{platform/windows/audio\_engine.log} & not carried (build output / stray log; the Android build compiles the shaders) \\
 \texttt{.gitignore} & one new \texttt{.gitignore} per repository \\
@@ -148,7 +148,7 @@ old path & new location \\
 }
 
 The tests of the font engine (\texttt{vfe\_*}) are no longer run from the canvas tree: they live in \texttt{test\_VulkanFontEngine}. The old \texttt{ctest} of this tree had 54 tests (16 of them \texttt{vfe\_*}, run through the font engine checkout); it now has 38.
-This file lives here because the author\textquotesingle s workflow needs it; src\_VkCanvasLbLaw stays minimal on purpose.
+This file lives here because the author\textquotesingle s workflow needs it; src\_VulkanCanvas stays minimal on purpose.
 The test \texttt{canvas\_catalog\_check} reads \texttt{manual/chapters/appendix-test-catalogue.tex} of this repo and \texttt{canvas\_lean\_proofs} builds \texttt{proofs/} here (via \texttt{VCE\_DOC\_DIR}).
 \end{quote}
 
