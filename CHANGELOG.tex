@@ -681,4 +681,8 @@ host loop: \texttt{if (font.hasMisses()) \{ font.bakeMisses(); initMsdf(font); \
         the quads list, \texttt{vce::uploadTextAtlas} and
         \texttt{Renderer::takeTextAtlasBaked}.
 \end{itemize}
+\subsection*{2027-01-02 (secondary pointer button seam)}
+\begin{itemize}
+  \item \texttt{AppView} gained \texttt{onRButtonDown}/\texttt{onRButtonUp} (desktop context menus); \texttt{FrameInputView} forwards them into \texttt{FrameInput::pointerRightWentDown}, which is cleared each \texttt{beginFrame()}. Touch platforms simply never call them.
+\end{itemize}
 \end{document}
